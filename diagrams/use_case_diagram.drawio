@@ -1,0 +1,386 @@
+<mxfile host="draw.io" modified="2026-11-23T00:00:00.000Z" agent="draw.io" type="device">
+  <diagram id="uc-1" name="Use Case Diagram">
+    <mxGraphModel dx="2400" dy="1600" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="2400" pageHeight="1800" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+
+        <!-- ==================== HEADER BANNER ==================== -->
+        <mxCell id="hdr_bg" value="" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#1E293B;strokeColor=#0F172A;arcSize=4;shadow=1;" vertex="1" parent="1">
+          <mxGeometry x="50" y="20" width="2280" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="hdr_title" value="PROJECT ORACLE — Comprehensive UML Use Case Diagram" style="text;html=1;fontSize=24;fontStyle=1;align=left;verticalAlign=middle;fillColor=none;strokeColor=none;fontColor=#F8FAFC;fontFamily=Helvetica;" vertex="1" parent="1">
+          <mxGeometry x="80" y="32" width="750" height="35" as="geometry" />
+        </mxCell>
+        <mxCell id="hdr_sub" value="Functional Requirements, User Interactions, Subsystems, Include/Extend Stereotypes &amp; External Integrations" style="text;html=1;fontSize=13;fontStyle=0;align=left;verticalAlign=middle;fillColor=none;strokeColor=none;fontColor=#94A3B8;fontFamily=Helvetica;" vertex="1" parent="1">
+          <mxGeometry x="80" y="65" width="750" height="25" as="geometry" />
+        </mxCell>
+        <mxCell id="hdr_meta" value="&lt;b&gt;Scope:&lt;/b&gt; Complete Functional Specification&lt;br&gt;&lt;b&gt;Actors:&lt;/b&gt; Developer, Admin, AI Provider, Git, Docker&lt;br&gt;&lt;b&gt;Use Cases:&lt;/b&gt; 28 Functional Interactions" style="text;html=1;fontSize=11;fontStyle=0;align=right;verticalAlign=middle;fillColor=none;strokeColor=none;fontColor=#CBD5E1;fontFamily=Helvetica;" vertex="1" parent="1">
+          <mxGeometry x="1800" y="28" width="500" height="70" as="geometry" />
+        </mxCell>
+
+        <!-- ==================== SYSTEM BOUNDARY ==================== -->
+        <mxCell id="sys_box" value="&lt;b&gt;SYSTEM BOUNDARY: PROJECT ORACLE PLATFORM&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F8FAFC;strokeColor=#3B82F6;strokeWidth=2;dashed=1;verticalAlign=top;align=left;spacingLeft=20;spacingTop=12;fontSize=14;fontColor=#1E40AF;arcSize=2;" vertex="1" parent="1">
+          <mxGeometry x="280" y="140" width="1680" height="1350" as="geometry" />
+        </mxCell>
+
+        <!-- ==================== HUMAN ACTORS (LEFT) ==================== -->
+        <!-- Developer -->
+        <mxCell id="actor_dev" value="&lt;b&gt;Developer /&lt;br&gt;QA Engineer&lt;/b&gt;" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;fillColor=#ECFDF5;strokeColor=#059669;strokeWidth=2;fontSize=12;fontColor=#064E3B;" vertex="1" parent="1">
+          <mxGeometry x="90" y="560" width="60" height="100" as="geometry" />
+        </mxCell>
+
+        <!-- Administrator -->
+        <mxCell id="actor_admin" value="&lt;b&gt;Platform&lt;br&gt;Administrator&lt;/b&gt;" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;fillColor=#FEF2F2;strokeColor=#DC2626;strokeWidth=2;fontSize=12;fontColor=#991B1B;" vertex="1" parent="1">
+          <mxGeometry x="90" y="1180" width="60" height="100" as="geometry" />
+        </mxCell>
+
+        <!-- Generalization: Admin is a Developer -->
+        <mxCell id="gen_admin_dev" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=0;strokeWidth=2;strokeColor=#DC2626;" edge="1" parent="1" source="actor_admin" target="actor_dev">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="lbl_gen" value="&lt;font style=&quot;font-size: 10px; color: #DC2626;&quot;&gt;«generalizes»&lt;/font&gt;" style="text;html=1;fillColor=none;strokeColor=none;align=center;" vertex="1" parent="1">
+          <mxGeometry x="50" y="880" width="80" height="20" as="geometry" />
+        </mxCell>
+
+        <!-- ==================== EXTERNAL SYSTEM ACTORS (RIGHT) ==================== -->
+        <!-- AI Provider -->
+        <mxCell id="actor_ai" value="&lt;b&gt;AI Provider&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size: 10px;&quot;&gt;Gemini / Local / Ollama&lt;/font&gt;" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;fillColor=#F5F3FF;strokeColor=#7C3AED;strokeWidth=2;fontSize=11;fontColor=#4C1D95;" vertex="1" parent="1">
+          <mxGeometry x="2070" y="380" width="60" height="100" as="geometry" />
+        </mxCell>
+
+        <!-- Remote Git Platform -->
+        <mxCell id="actor_git" value="&lt;b&gt;Git Platform&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size: 10px;&quot;&gt;GitHub / GitLab&lt;/font&gt;" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;fillColor=#FFFBEB;strokeColor=#D97706;strokeWidth=2;fontSize=11;fontColor=#78350F;" vertex="1" parent="1">
+          <mxGeometry x="2070" y="720" width="60" height="100" as="geometry" />
+        </mxCell>
+
+        <!-- Docker Sandbox -->
+        <mxCell id="actor_docker" value="&lt;b&gt;Docker Host&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size: 10px;&quot;&gt;Container Sandbox&lt;/font&gt;" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;fillColor=#FFF1F2;strokeColor=#E11D48;strokeWidth=2;fontSize=11;fontColor=#881337;" vertex="1" parent="1">
+          <mxGeometry x="2070" y="1060" width="60" height="100" as="geometry" />
+        </mxCell>
+
+        <!-- ==================== SUBSYSTEM 1: AUTHENTICATION & PROFILE ==================== -->
+        <mxCell id="sub1" value="&lt;b&gt;Subsystem: Authentication &amp;amp; Access Control&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EFF6FF;strokeColor=#93C5FD;strokeWidth=1.5;dashed=1;verticalAlign=top;align=left;spacingLeft=10;spacingTop=6;fontSize=11;fontColor=#1E40AF;" vertex="1" parent="1">
+          <mxGeometry x="310" y="190" width="760" height="140" as="geometry" />
+        </mxCell>
+        <mxCell id="uc1" value="Register Account" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#2563EB;strokeWidth=1.5;fontSize=11;fontColor=#1E3A8A;shadow=1;" vertex="1" parent="1">
+          <mxGeometry x="330" y="240" width="140" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="uc2" value="Sign In (JWT Auth)" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#2563EB;strokeWidth=1.5;fontSize=11;fontColor=#1E3A8A;shadow=1;" vertex="1" parent="1">
+          <mxGeometry x="490" y="240" width="150" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="uc3" value="Configure AI Preferences&lt;br&gt;&amp;amp; Model Selection" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#2563EB;strokeWidth=1.5;fontSize=11;fontColor=#1E3A8A;shadow=1;" vertex="1" parent="1">
+          <mxGeometry x="660" y="240" width="180" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="uc4" value="Sign Out" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#2563EB;strokeWidth=1.5;fontSize=11;fontColor=#1E3A8A;shadow=1;" vertex="1" parent="1">
+          <mxGeometry x="860" y="240" width="130" height="60" as="geometry" />
+        </mxCell>
+
+        <!-- ==================== SUBSYSTEM 2: PROJECT MANAGEMENT & INGESTION ==================== -->
+        <mxCell id="sub2" value="&lt;b&gt;Subsystem: Project Lifecycle &amp;amp; Code Ingestion&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EFF6FF;strokeColor=#93C5FD;strokeWidth=1.5;dashed=1;verticalAlign=top;align=left;spacingLeft=10;spacingTop=6;fontSize=11;fontColor=#1E40AF;" vertex="1" parent="1">
+          <mxGeometry x="310" y="360" width="760" height="210" as="geometry" />
+        </mxCell>
+        <mxCell id="uc5" value="Create Project" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#2563EB;strokeWidth=1.5;fontSize=11;fontColor=#1E3A8A;shadow=1;" vertex="1" parent="1">
+          <mxGeometry x="330" y="410" width="140" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="uc6" value="Upload ZIP Repository" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#2563EB;strokeWidth=1.5;fontSize=11;fontColor=#1E3A8A;shadow=1;" vertex="1" parent="1">
+          <mxGeometry x="500" y="410" width="160" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="uc7" value="Import from Git Repo&lt;br&gt;(HTTPS Branch/Commit)" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#2563EB;strokeWidth=1.5;fontSize=11;fontColor=#1E3A8A;shadow=1;" vertex="1" parent="1">
+          <mxGeometry x="690" y="410" width="170" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="uc8" value="Browse File Tree &amp;amp;&lt;br&gt;Inspect Source Code" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#2563EB;strokeWidth=1.5;fontSize=11;fontColor=#1E3A8A;shadow=1;" vertex="1" parent="1">
+          <mxGeometry x="400" y="490" width="160" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="uc9" value="Archive / Delete Project" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#2563EB;strokeWidth=1.5;fontSize=11;fontColor=#1E3A8A;shadow=1;" vertex="1" parent="1">
+          <mxGeometry x="600" y="490" width="160" height="60" as="geometry" />
+        </mxCell>
+
+        <!-- ==================== SUBSYSTEM 3: STATIC ANALYSIS & GRAPH ==================== -->
+        <mxCell id="sub3" value="&lt;b&gt;Subsystem: Static Code Analysis &amp;amp; Architecture Graph&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F0FDFA;strokeColor=#99F6E4;strokeWidth=1.5;dashed=1;verticalAlign=top;align=left;spacingLeft=10;spacingTop=6;fontSize=11;fontColor=#0F766E;" vertex="1" parent="1">
+          <mxGeometry x="310" y="600" width="760" height="210" as="geometry" />
+        </mxCell>
+        <mxCell id="uc10" value="Trigger AST Code Analysis" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#0D9488;strokeWidth=1.5;fontSize=11;fontColor=#134E4A;shadow=1;" vertex="1" parent="1">
+          <mxGeometry x="330" y="650" width="170" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="uc11" value="Inspect Findings &amp;amp;&lt;br&gt;Rule Violations" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#0D9488;strokeWidth=1.5;fontSize=11;fontColor=#134E4A;shadow=1;" vertex="1" parent="1">
+          <mxGeometry x="540" y="650" width="160" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="uc12" value="Visualize Interactive&lt;br&gt;Dependency &amp;amp; Call Graph" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#0D9488;strokeWidth=1.5;fontSize=11;fontColor=#134E4A;shadow=1;" vertex="1" parent="1">
+          <mxGeometry x="740" y="650" width="180" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="uc13" value="Review Code Complexity&lt;br&gt;&amp;amp; Metrics Dashboard" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#0D9488;strokeWidth=1.5;fontSize=11;fontColor=#134E4A;shadow=1;" vertex="1" parent="1">
+          <mxGeometry x="520" y="730" width="180" height="60" as="geometry" />
+        </mxCell>
+
+        <!-- ==================== SUBSYSTEM 4: AI SCENARIO SIMULATION & REMEDIATION ==================== -->
+        <mxCell id="sub4" value="&lt;b&gt;Subsystem: AI Scenario Simulation &amp;amp; Automated Fix Engine&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F5F3FF;strokeColor=#DDD6FE;strokeWidth=1.5;dashed=1;verticalAlign=top;align=left;spacingLeft=10;spacingTop=6;fontSize=11;fontColor=#6D28D9;" vertex="1" parent="1">
+          <mxGeometry x="1120" y="190" width="800" height="380" as="geometry" />
+        </mxCell>
+        <mxCell id="uc14" value="Simulate Architecture&lt;br&gt;Change Scenarios" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#7C3AED;strokeWidth=1.5;fontSize=11;fontColor=#4C1D95;shadow=1;" vertex="1" parent="1">
+          <mxGeometry x="1150" y="240" width="170" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="uc15" value="Compare Scenario Alternatives&lt;br&gt;&amp;amp; Pareto Trade-offs" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#7C3AED;strokeWidth=1.5;fontSize=11;fontColor=#4C1D95;shadow=1;" vertex="1" parent="1">
+          <mxGeometry x="1360" y="240" width="190" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="uc16" value="Synthesize AI Fix&lt;br&gt;for Code Finding" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#7C3AED;strokeWidth=1.5;fontSize=11;fontColor=#4C1D95;shadow=1;" vertex="1" parent="1">
+          <mxGeometry x="1590" y="240" width="160" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="uc17" value="Apply Fix Patch&lt;br&gt;to Repository" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#7C3AED;strokeWidth=1.5;fontSize=11;fontColor=#4C1D95;shadow=1;" vertex="1" parent="1">
+          <mxGeometry x="1260" y="350" width="160" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="uc18" value="Revert Applied Fix&lt;br&gt;(Safe One-Click Rollback)" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#7C3AED;strokeWidth=1.5;fontSize=11;fontColor=#4C1D95;shadow=1;" vertex="1" parent="1">
+          <mxGeometry x="1480" y="350" width="180" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="uc19" value="Generate Architecture&lt;br&gt;Improvements Plan" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#7C3AED;strokeWidth=1.5;fontSize=11;fontColor=#4C1D95;shadow=1;" vertex="1" parent="1">
+          <mxGeometry x="1690" y="350" width="170" height="60" as="geometry" />
+        </mxCell>
+
+        <!-- ==================== SUBSYSTEM 5: REQUIREMENTS & TRACEABILITY ==================== -->
+        <mxCell id="sub5" value="&lt;b&gt;Subsystem: Requirements &amp;amp; Traceability Matrix&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FAF5FF;strokeColor=#E9D5FF;strokeWidth=1.5;dashed=1;verticalAlign=top;align=left;spacingLeft=10;spacingTop=6;fontSize=11;fontColor=#7E22CE;" vertex="1" parent="1">
+          <mxGeometry x="1120" y="600" width="800" height="210" as="geometry" />
+        </mxCell>
+        <mxCell id="uc20" value="Define Software Requirements&lt;br&gt;&amp;amp; Acceptance Criteria" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#9333EA;strokeWidth=1.5;fontSize=11;fontColor=#581C87;shadow=1;" vertex="1" parent="1">
+          <mxGeometry x="1150" y="650" width="190" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="uc21" value="Auto-generate AI Test&lt;br&gt;Case Specifications" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#9333EA;strokeWidth=1.5;fontSize=11;fontColor=#581C87;shadow=1;" vertex="1" parent="1">
+          <mxGeometry x="1390" y="650" width="180" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="uc22" value="Link Test Cases&lt;br&gt;to Source Functions" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#9333EA;strokeWidth=1.5;fontSize=11;fontColor=#581C87;shadow=1;" vertex="1" parent="1">
+          <mxGeometry x="1620" y="650" width="170" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="uc23" value="Evaluate Requirements&lt;br&gt;Coverage Matrix" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#9333EA;strokeWidth=1.5;fontSize=11;fontColor=#581C87;shadow=1;" vertex="1" parent="1">
+          <mxGeometry x="1360" y="730" width="190" height="60" as="geometry" />
+        </mxCell>
+
+        <!-- ==================== SUBSYSTEM 6: SANDBOXED TEST RUNNER ==================== -->
+        <mxCell id="sub6" value="&lt;b&gt;Subsystem: Isolated Sandboxed Testing (Docker Runner)&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF1F2;strokeColor=#FECDD3;strokeWidth=1.5;dashed=1;verticalAlign=top;align=left;spacingLeft=10;spacingTop=6;fontSize=11;fontColor=#9F1239;" vertex="1" parent="1">
+          <mxGeometry x="1120" y="840" width="800" height="210" as="geometry" />
+        </mxCell>
+        <mxCell id="uc24" value="Configure Test Plan&lt;br&gt;&amp;amp; Framework (pytest)" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#E11D48;strokeWidth=1.5;fontSize=11;fontColor=#881337;shadow=1;" vertex="1" parent="1">
+          <mxGeometry x="1160" y="900" width="170" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="uc25" value="Approve &amp;amp; Dispatch&lt;br&gt;Containerized Test Run" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#E11D48;strokeWidth=1.5;fontSize=11;fontColor=#881337;shadow=1;" vertex="1" parent="1">
+          <mxGeometry x="1380" y="900" width="180" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="uc26" value="Stream Real-time Logs&lt;br&gt;&amp;amp; Telemetry Results" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#E11D48;strokeWidth=1.5;fontSize=11;fontColor=#881337;shadow=1;" vertex="1" parent="1">
+          <mxGeometry x="1600" y="900" width="180" height="60" as="geometry" />
+        </mxCell>
+
+        <!-- ==================== SUBSYSTEM 7: ADMIN & AUDIT TRAIL ==================== -->
+        <mxCell id="sub7" value="&lt;b&gt;Subsystem: Administration, Compliance &amp;amp; Audit Trails&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F8FAFC;strokeColor=#CBD5E1;strokeWidth=1.5;dashed=1;verticalAlign=top;align=left;spacingLeft=10;spacingTop=6;fontSize=11;fontColor=#334155;" vertex="1" parent="1">
+          <mxGeometry x="310" y="1100" width="760" height="180" as="geometry" />
+        </mxCell>
+        <mxCell id="uc27" value="Monitor Security Audit Logs&lt;br&gt;&amp;amp; Compliance Records" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#475569;strokeWidth=1.5;fontSize=11;fontColor=#1E293B;shadow=1;" vertex="1" parent="1">
+          <mxGeometry x="360" y="1170" width="200" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="uc28" value="Manage Users, Roles&lt;br&gt;&amp;amp; System Permissions" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#475569;strokeWidth=1.5;fontSize=11;fontColor=#1E293B;shadow=1;" vertex="1" parent="1">
+          <mxGeometry x="610" y="1170" width="190" height="60" as="geometry" />
+        </mxCell>
+
+        <!-- ==================== INCLUDE / EXTEND RELATIONSHIPS ==================== -->
+        <!-- UC10 -> UC11 <<include>> -->
+        <mxCell id="inc_10_11" value="&lt;font style=&quot;font-size: 9px; color: #0D9488;&quot;&gt;«include»&lt;/font&gt;" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;dashed=1;endArrow=open;endFill=0;strokeWidth=1.5;strokeColor=#0D9488;" edge="1" parent="1" source="uc10" target="uc11">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- UC14 -> UC10 <<include>> (Scenarios need AST context) -->
+        <mxCell id="inc_14_10" value="&lt;font style=&quot;font-size: 9px; color: #7C3AED;&quot;&gt;«include»&lt;/font&gt;" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;dashed=1;endArrow=open;endFill=0;strokeWidth=1.5;strokeColor=#7C3AED;" edge="1" parent="1" source="uc14" target="uc10">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1140" y="270" />
+              <mxPoint x="1140" y="580" />
+              <mxPoint x="415" y="580" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- UC15 -> UC14 <<extend>> -->
+        <mxCell id="ext_15_14" value="&lt;font style=&quot;font-size: 9px; color: #7C3AED;&quot;&gt;«extend»&lt;/font&gt;" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;dashed=1;endArrow=open;endFill=0;strokeWidth=1.5;strokeColor=#7C3AED;" edge="1" parent="1" source="uc15" target="uc14">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- UC17 -> UC16 <<include>> -->
+        <mxCell id="inc_17_16" value="&lt;font style=&quot;font-size: 9px; color: #7C3AED;&quot;&gt;«include»&lt;/font&gt;" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;dashed=1;endArrow=open;endFill=0;strokeWidth=1.5;strokeColor=#7C3AED;" edge="1" parent="1" source="uc17" target="uc16">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1340" y="320" />
+              <mxPoint x="1670" y="320" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- UC18 -> UC17 <<extend>> -->
+        <mxCell id="ext_18_17" value="&lt;font style=&quot;font-size: 9px; color: #7C3AED;&quot;&gt;«extend»&lt;/font&gt;" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;dashed=1;endArrow=open;endFill=0;strokeWidth=1.5;strokeColor=#7C3AED;" edge="1" parent="1" source="uc18" target="uc17">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- UC21 -> UC20 <<extend>> -->
+        <mxCell id="ext_21_20" value="&lt;font style=&quot;font-size: 9px; color: #9333EA;&quot;&gt;«extend»&lt;/font&gt;" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;dashed=1;endArrow=open;endFill=0;strokeWidth=1.5;strokeColor=#9333EA;" edge="1" parent="1" source="uc21" target="uc20">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- UC25 -> UC24 <<include>> -->
+        <mxCell id="inc_25_24" value="&lt;font style=&quot;font-size: 9px; color: #E11D48;&quot;&gt;«include»&lt;/font&gt;" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;dashed=1;endArrow=open;endFill=0;strokeWidth=1.5;strokeColor=#E11D48;" edge="1" parent="1" source="uc25" target="uc24">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- ==================== ACTOR ASSOCIATION LINES ==================== -->
+        <!-- Developer -> Auth -->
+        <mxCell id="a_dev_uc2" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeWidth=1.5;strokeColor=#059669;endArrow=none;" edge="1" parent="1" source="actor_dev" target="uc2">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="200" y="580" />
+              <mxPoint x="200" y="270" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- Developer -> Project Mgmt -->
+        <mxCell id="a_dev_uc5" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeWidth=1.5;strokeColor=#059669;endArrow=none;" edge="1" parent="1" source="actor_dev" target="uc5">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="220" y="600" />
+              <mxPoint x="220" y="440" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- Developer -> Static Analysis -->
+        <mxCell id="a_dev_uc10" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeWidth=1.5;strokeColor=#059669;endArrow=none;" edge="1" parent="1" source="actor_dev" target="uc10">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="240" y="630" />
+              <mxPoint x="240" y="680" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- Developer -> AI Scenarios -->
+        <mxCell id="a_dev_uc14" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeWidth=1.5;strokeColor=#059669;endArrow=none;" edge="1" parent="1" source="actor_dev" target="uc14">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="200" y="560" />
+              <mxPoint x="200" y="170" />
+              <mxPoint x="1235" y="170" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- Developer -> Requirements -->
+        <mxCell id="a_dev_uc20" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeWidth=1.5;strokeColor=#059669;endArrow=none;" edge="1" parent="1" source="actor_dev" target="uc20">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="220" y="660" />
+              <mxPoint x="220" y="830" />
+              <mxPoint x="1245" y="830" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- Developer -> Testing -->
+        <mxCell id="a_dev_uc25" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeWidth=1.5;strokeColor=#059669;endArrow=none;" edge="1" parent="1" source="actor_dev" target="uc25">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="200" y="680" />
+              <mxPoint x="200" y="990" />
+              <mxPoint x="1470" y="990" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- Admin Associations -->
+        <mxCell id="a_adm_uc27" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeWidth=1.5;strokeColor=#DC2626;endArrow=none;" edge="1" parent="1" source="actor_admin" target="uc27">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="250" y="1230" />
+              <mxPoint x="250" y="1200" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="a_adm_uc28" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeWidth=1.5;strokeColor=#DC2626;endArrow=none;" edge="1" parent="1" source="actor_admin" target="uc28">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="250" y="1250" />
+              <mxPoint x="580" y="1250" />
+              <mxPoint x="580" y="1200" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- External AI Provider Associations -->
+        <mxCell id="a_ai_uc14" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeWidth=1.5;strokeColor=#7C3AED;endArrow=none;" edge="1" parent="1" source="actor_ai" target="uc14">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="2040" y="400" />
+              <mxPoint x="2040" y="210" />
+              <mxPoint x="1270" y="210" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="a_ai_uc16" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeWidth=1.5;strokeColor=#7C3AED;endArrow=none;" edge="1" parent="1" source="actor_ai" target="uc16">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="2040" y="420" />
+              <mxPoint x="2040" y="270" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="a_ai_uc21" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeWidth=1.5;strokeColor=#7C3AED;endArrow=none;" edge="1" parent="1" source="actor_ai" target="uc21">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="2040" y="450" />
+              <mxPoint x="2040" y="680" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- Git Platform Association -->
+        <mxCell id="a_git_uc7" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeWidth=1.5;strokeColor=#D97706;endArrow=none;" edge="1" parent="1" source="actor_git" target="uc7">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="2020" y="770" />
+              <mxPoint x="2020" y="580" />
+              <mxPoint x="775" y="580" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- Docker Sandbox Association -->
+        <mxCell id="a_docker_uc25" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeWidth=1.5;strokeColor=#E11D48;endArrow=none;" edge="1" parent="1" source="actor_docker" target="uc25">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="2040" y="1110" />
+              <mxPoint x="2040" y="930" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- ==================== LEGEND & NOTATION ==================== -->
+        <mxCell id="legend_bg" value="" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#CBD5E1;arcSize=6;shadow=1;strokeWidth=1.5;" vertex="1" parent="1">
+          <mxGeometry x="50" y="1520" width="2280" height="150" as="geometry" />
+        </mxCell>
+        <mxCell id="legend_title" value="&lt;b&gt;UML Use Case Diagram Legend &amp;amp; Specification Standards&lt;/b&gt;" style="text;html=1;fontSize=14;fontStyle=1;align=left;fillColor=none;strokeColor=none;fontColor=#0F172A;" vertex="1" parent="1">
+          <mxGeometry x="80" y="1535" width="450" height="25" as="geometry" />
+        </mxCell>
+
+        <mxCell id="leg_col1" value="&lt;b&gt;Actor Notations:&lt;/b&gt;&lt;br&gt;• &lt;b&gt;Human Actors:&lt;/b&gt; Developer (Standard User), Admin (Superuser)&lt;br&gt;• &lt;b&gt;System Actors:&lt;/b&gt; External AI Providers, Remote Git Hosts, Docker Sandbox&lt;br&gt;• &lt;b&gt;Generalization (Triangle Arrow):&lt;/b&gt; Admin inherits all Developer use cases" style="text;html=1;fontSize=11;align=left;verticalAlign=top;fillColor=none;strokeColor=none;fontColor=#334155;" vertex="1" parent="1">
+          <mxGeometry x="80" y="1570" width="480" height="85" as="geometry" />
+        </mxCell>
+
+        <mxCell id="leg_col2" value="&lt;b&gt;Relationships &amp;amp; Stereotypes:&lt;/b&gt;&lt;br&gt;• &lt;b&gt;Solid Line:&lt;/b&gt; Direct association / participation in the use case&lt;br&gt;• &lt;b&gt;«include»:&lt;/b&gt; Mandatory subroutine that is always executed by the base case&lt;br&gt;• &lt;b&gt;«extend»:&lt;/b&gt; Optional behavior triggered under specific branch conditions" style="text;html=1;fontSize=11;align=left;verticalAlign=top;fillColor=none;strokeColor=none;fontColor=#334155;" vertex="1" parent="1">
+          <mxGeometry x="600" y="1570" width="480" height="85" as="geometry" />
+        </mxCell>
+
+        <mxCell id="leg_col3" value="&lt;b&gt;System Boundary &amp;amp; Subsystems:&lt;/b&gt;&lt;br&gt;• &lt;b&gt;Outer Boundary:&lt;/b&gt; Encapsulates all backend &amp;amp; frontend software modules&lt;br&gt;• &lt;b&gt;Internal Subsystems:&lt;/b&gt; Logical modular groups representing domain boundaries&lt;br&gt;• &lt;b&gt;Traceability:&lt;/b&gt; Maps directly to API routers and database models" style="text;html=1;fontSize=11;align=left;verticalAlign=top;fillColor=none;strokeColor=none;fontColor=#334155;" vertex="1" parent="1">
+          <mxGeometry x="1120" y="1570" width="480" height="85" as="geometry" />
+        </mxCell>
+
+        <mxCell id="leg_col4" value="&lt;b&gt;Project Oracle Features:&lt;/b&gt;&lt;br&gt;• &lt;b&gt;Dual AI Execution:&lt;/b&gt; Cloud Gemini API &amp;amp; Offline Local ML/OR fallback&lt;br&gt;• &lt;b&gt;Automated Fix &amp;amp; Revert:&lt;/b&gt; Complete audit trail for code modifications&lt;br&gt;• &lt;b&gt;Safe Sandboxing:&lt;/b&gt; Container-isolated execution of generated test suites" style="text;html=1;fontSize=11;align=left;verticalAlign=top;fillColor=none;strokeColor=none;fontColor=#334155;" vertex="1" parent="1">
+          <mxGeometry x="1640" y="1570" width="480" height="85" as="geometry" />
+        </mxCell>
+
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

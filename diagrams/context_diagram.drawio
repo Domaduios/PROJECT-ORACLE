@@ -1,0 +1,173 @@
+<mxfile host="draw.io" modified="2026-11-23T00:00:00.000Z" agent="draw.io" type="device">
+  <diagram id="context-1" name="Context Diagram">
+    <mxGraphModel dx="1800" dy="1100" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1800" pageHeight="1200" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+
+        <!-- ==================== HEADER BANNER ==================== -->
+        <mxCell id="hdr_bg" value="" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#1E293B;strokeColor=#0F172A;arcSize=4;shadow=1;" vertex="1" parent="1">
+          <mxGeometry x="50" y="20" width="1700" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="hdr_title" value="PROJECT ORACLE — System Context Diagram (DFD Level 0)" style="text;html=1;fontSize=24;fontStyle=1;align=left;verticalAlign=middle;fillColor=none;strokeColor=none;fontColor=#F8FAFC;fontFamily=Helvetica;" vertex="1" parent="1">
+          <mxGeometry x="80" y="32" width="750" height="35" as="geometry" />
+        </mxCell>
+        <mxCell id="hdr_sub" value="High-Level System Boundary, External Actors, Cloud Services &amp; Information Exchange Flows" style="text;html=1;fontSize=13;fontStyle=0;align=left;verticalAlign=middle;fillColor=none;strokeColor=none;fontColor=#94A3B8;fontFamily=Helvetica;" vertex="1" parent="1">
+          <mxGeometry x="80" y="65" width="650" height="25" as="geometry" />
+        </mxCell>
+        <mxCell id="hdr_meta" value="&lt;b&gt;Scope:&lt;/b&gt; Complete Project Oracle Ecosystem&lt;br&gt;&lt;b&gt;Date:&lt;/b&gt; Academic Year 2026 / 2027&lt;br&gt;&lt;b&gt;Status:&lt;/b&gt; Verified Architecture" style="text;html=1;fontSize=11;fontStyle=0;align=right;verticalAlign=middle;fillColor=none;strokeColor=none;fontColor=#CBD5E1;fontFamily=Helvetica;" vertex="1" parent="1">
+          <mxGeometry x="1350" y="28" width="370" height="70" as="geometry" />
+        </mxCell>
+
+        <!-- ==================== SYSTEM BOUNDARY / CENTRAL NODE ==================== -->
+        <mxCell id="system_boundary" value="&lt;b&gt;SYSTEM BOUNDARY: PROJECT ORACLE PLATFORM&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F8FAFC;strokeColor=#3B82F6;strokeWidth=2;dashed=1;verticalAlign=top;align=center;spacingTop=12;fontSize=14;fontColor=#1E40AF;arcSize=4;" vertex="1" parent="1">
+          <mxGeometry x="560" y="160" width="680" height="760" as="geometry" />
+        </mxCell>
+
+        <mxCell id="system" value="&lt;font style=&quot;font-size: 18px;&quot;&gt;&lt;b&gt;PROJECT ORACLE&lt;/b&gt;&lt;/font&gt;&lt;br&gt;&lt;font style=&quot;font-size: 13px;&quot;&gt;&lt;i&gt;AI-Powered Code Analysis &amp;amp; Simulation Engine&lt;/i&gt;&lt;/font&gt;&lt;br&gt;&lt;br&gt;&lt;div style=&quot;text-align: left; padding-left: 20px;&quot;&gt;• &lt;b&gt;Multi-Language AST Parsing&lt;/b&gt; (Python, JS, TS)&lt;br&gt;• &lt;b&gt;Dependency &amp;amp; Call Graph Builder&lt;/b&gt;&lt;br&gt;• &lt;b&gt;Rule-Based Static Linter &amp;amp; Code Metrics&lt;/b&gt;&lt;br&gt;• &lt;b&gt;Multi-Provider AI Scenario Generator&lt;/b&gt;&lt;br&gt;• &lt;b&gt;Offline ML/OR Decision Engine&lt;/b&gt;&lt;br&gt;• &lt;b&gt;Automated Fix Synthesizer &amp;amp; Safe Reverter&lt;/b&gt;&lt;br&gt;• &lt;b&gt;Requirements &amp;amp; Traceability Matrix&lt;/b&gt;&lt;br&gt;• &lt;b&gt;Sandboxed Test Dispatcher &amp;amp; Parser&lt;/b&gt;&lt;/div&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#1E40AF;strokeColor=#1E3A8A;fontSize=13;fontColor=#FFFFFF;arcSize=6;shadow=1;strokeWidth=2;" vertex="1" parent="1">
+          <mxGeometry x="650" y="320" width="500" height="340" as="geometry" />
+        </mxCell>
+
+        <!-- ==================== EXTERNAL ENTITIES ==================== -->
+        <!-- 1. Developer / User -->
+        <mxCell id="user" value="&lt;b&gt;Software Developer&lt;br&gt;/ QA Engineer&lt;/b&gt;&lt;br&gt;&lt;br&gt;&lt;font style=&quot;font-size: 10px; color: #047857;&quot;&gt;[Primary Human Actor]&lt;br&gt;Web Browser SPA Client&lt;/font&gt;" style="shape=rect;rounded=1;whiteSpace=wrap;html=1;fillColor=#ECFDF5;strokeColor=#059669;strokeWidth=2;fontSize=12;fontColor=#064E3B;shadow=1;arcSize=8;" vertex="1" parent="1">
+          <mxGeometry x="70" y="415" width="220" height="150" as="geometry" />
+        </mxCell>
+
+        <!-- 2. AI Providers -->
+        <mxCell id="ai" value="&lt;b&gt;AI Provider Ecosystem&lt;/b&gt;&lt;br&gt;&lt;br&gt;&lt;font style=&quot;font-size: 10px; color: #5B21B6;&quot;&gt;• &lt;b&gt;Google Gemini&lt;/b&gt; (3.5 Flash-Lite API)&lt;br&gt;• &lt;b&gt;Local AI Engine&lt;/b&gt; (TF-IDF, PageRank, MC)&lt;br&gt;• &lt;b&gt;Ollama Local / Cloud LLM&lt;/b&gt;&lt;br&gt;• &lt;b&gt;Anthropic Claude&lt;/b&gt; (Optional)&lt;/font&gt;" style="shape=rect;rounded=1;whiteSpace=wrap;html=1;fillColor=#F5F3FF;strokeColor=#7C3AED;strokeWidth=2;fontSize=12;fontColor=#4C1D95;shadow=1;arcSize=8;" vertex="1" parent="1">
+          <mxGeometry x="1460" y="160" width="280" height="150" as="geometry" />
+        </mxCell>
+
+        <!-- 3. Git Host -->
+        <mxCell id="git" value="&lt;b&gt;Remote Git Platform&lt;/b&gt;&lt;br&gt;&lt;br&gt;&lt;font style=&quot;font-size: 10px; color: #9A3412;&quot;&gt;• &lt;b&gt;GitHub / GitLab / Bitbucket&lt;/b&gt;&lt;br&gt;HTTPS Git Clone protocol&lt;br&gt;Branch &amp;amp; Commit Tracking&lt;/font&gt;" style="shape=rect;rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFBEB;strokeColor=#D97706;strokeWidth=2;fontSize=12;fontColor=#78350F;shadow=1;arcSize=8;" vertex="1" parent="1">
+          <mxGeometry x="1460" y="415" width="280" height="150" as="geometry" />
+        </mxCell>
+
+        <!-- 4. Docker Sandbox -->
+        <mxCell id="docker" value="&lt;b&gt;Docker Sandbox Host&lt;/b&gt;&lt;br&gt;&lt;br&gt;&lt;font style=&quot;font-size: 10px; color: #9F1239;&quot;&gt;• &lt;b&gt;Isolated Linux Containers&lt;/b&gt;&lt;br&gt;Ephemeral test execution&lt;br&gt;Safe command invocation&lt;br&gt;Pytest / Jest runner&lt;/font&gt;" style="shape=rect;rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF1F2;strokeColor=#E11D48;strokeWidth=2;fontSize=12;fontColor=#881337;shadow=1;arcSize=8;" vertex="1" parent="1">
+          <mxGeometry x="1460" y="670" width="280" height="150" as="geometry" />
+        </mxCell>
+
+        <!-- 5. Database -->
+        <mxCell id="db" value="&lt;b&gt;Relational Database&lt;/b&gt;&lt;br&gt;&lt;br&gt;&lt;font style=&quot;font-size: 10px; color: #115E59;&quot;&gt;• &lt;b&gt;SQLite / PostgreSQL&lt;/b&gt;&lt;br&gt;Alembic Migrations&lt;br&gt;SQLAlchemy 2.0 ORM&lt;br&gt;Users, Scenarios, Jobs, Fixes&lt;/font&gt;" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=12;fillColor=#F0FDFA;strokeColor=#0D9488;strokeWidth=2;fontSize=12;fontColor=#134E4A;shadow=1;" vertex="1" parent="1">
+          <mxGeometry x="1000" y="990" width="230" height="140" as="geometry" />
+        </mxCell>
+
+        <!-- 6. File Storage -->
+        <mxCell id="fs" value="&lt;b&gt;Local File Storage&lt;/b&gt;&lt;br&gt;&lt;br&gt;&lt;font style=&quot;font-size: 10px; color: #1E3A8A;&quot;&gt;• &lt;b&gt;Uploaded ZIP Repositories&lt;/b&gt;&lt;br&gt;Extracted Source Trees&lt;br&gt;Original &amp;amp; Patched Files&lt;/font&gt;" style="shape=folder;whiteSpace=wrap;html=1;tabWidth=80;tabHeight=25;tabPosition=left;fillColor=#EFF6FF;strokeColor=#2563EB;strokeWidth=2;fontSize=12;fontColor=#1E40AF;shadow=1;" vertex="1" parent="1">
+          <mxGeometry x="580" y="990" width="230" height="140" as="geometry" />
+        </mxCell>
+
+        <!-- ==================== DATA FLOW CONNECTORS ==================== -->
+        <!-- User <-> System -->
+        <mxCell id="f_user_sys" value="&lt;b&gt;Requests &amp;amp; Inputs:&lt;/b&gt;&lt;br&gt;• Auth credentials (JWT login)&lt;br&gt;• Upload ZIP repository / Git URL&lt;br&gt;• Change description for simulation&lt;br&gt;• Requirement specifications&lt;br&gt;• Patch approval &amp;amp; rollback requests" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=2;strokeColor=#059669;fontSize=10;fontColor=#064E3B;labelBackgroundColor=#FFFFFF;labelBorderColor=#CBD5E1;endArrow=block;endFill=1;" edge="1" parent="1" source="user" target="system">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="440" y="450" />
+              <mxPoint x="440" y="450" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <mxCell id="f_sys_user" value="&lt;b&gt;Responses &amp;amp; Insights:&lt;/b&gt;&lt;br&gt;• Code findings &amp;amp; AST metrics&lt;br&gt;• Interactive dependency graph&lt;br&gt;• Simulation scenarios &amp;amp; trade-offs&lt;br&gt;• Suggested test cases &amp;amp; diff fixes&lt;br&gt;• Test execution logs &amp;amp; pass rates" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=2;strokeColor=#059669;fontSize=10;fontColor=#064E3B;labelBackgroundColor=#FFFFFF;labelBorderColor=#CBD5E1;endArrow=block;endFill=1;" edge="1" parent="1" source="system" target="user">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="440" y="530" />
+              <mxPoint x="440" y="530" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- System <-> AI -->
+        <mxCell id="f_sys_ai" value="&lt;b&gt;Inference Requests:&lt;/b&gt;&lt;br&gt;• Code snippets &amp;amp; AST context&lt;br&gt;• Architecture change descriptions&lt;br&gt;• Bug findings &amp;amp; remediation prompts" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=2;strokeColor=#7C3AED;fontSize=10;fontColor=#4C1D95;labelBackgroundColor=#FFFFFF;labelBorderColor=#CBD5E1;endArrow=block;endFill=1;" edge="1" parent="1" source="system" target="ai">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1000" y="210" />
+              <mxPoint x="1460" y="210" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <mxCell id="f_ai_sys" value="&lt;b&gt;AI Intelligence Data:&lt;/b&gt;&lt;br&gt;• Comparative scenario alternatives&lt;br&gt;• Complexity &amp;amp; risk scores (1-10)&lt;br&gt;• Synthesized code fixes &amp;amp; test suites" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=2;strokeColor=#7C3AED;fontSize=10;fontColor=#4C1D95;labelBackgroundColor=#FFFFFF;labelBorderColor=#CBD5E1;endArrow=block;endFill=1;" edge="1" parent="1" source="ai" target="system">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1460" y="270" />
+              <mxPoint x="1100" y="270" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- System <-> Git -->
+        <mxCell id="f_sys_git" value="&lt;b&gt;Clone Request:&lt;/b&gt;&lt;br&gt;Repository HTTPS URL, branch name" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=2;strokeColor=#D97706;fontSize=10;fontColor=#78350F;labelBackgroundColor=#FFFFFF;labelBorderColor=#CBD5E1;endArrow=block;endFill=1;" edge="1" parent="1" source="system" target="git">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1300" y="460" />
+              <mxPoint x="1300" y="460" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <mxCell id="f_git_sys" value="&lt;b&gt;Repository Stream:&lt;/b&gt;&lt;br&gt;Full source tree, commit hashes, branches" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=2;strokeColor=#D97706;fontSize=10;fontColor=#78350F;labelBackgroundColor=#FFFFFF;labelBorderColor=#CBD5E1;endArrow=block;endFill=1;" edge="1" parent="1" source="git" target="system">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1300" y="520" />
+              <mxPoint x="1300" y="520" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- System <-> Docker -->
+        <mxCell id="f_sys_docker" value="&lt;b&gt;Sandbox Job:&lt;/b&gt;&lt;br&gt;Mounted workspace, test runner cmd (pytest)" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=2;strokeColor=#E11D48;fontSize=10;fontColor=#881337;labelBackgroundColor=#FFFFFF;labelBorderColor=#CBD5E1;endArrow=block;endFill=1;" edge="1" parent="1" source="system" target="docker">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1100" y="720" />
+              <mxPoint x="1460" y="720" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <mxCell id="f_docker_sys" value="&lt;b&gt;Execution Telemetry:&lt;/b&gt;&lt;br&gt;Exit code, stdout, stderr, execution duration" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=2;strokeColor=#E11D48;fontSize=10;fontColor=#881337;labelBackgroundColor=#FFFFFF;labelBorderColor=#CBD5E1;endArrow=block;endFill=1;" edge="1" parent="1" source="docker" target="system">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1460" y="780" />
+              <mxPoint x="1000" y="780" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- System <-> Database -->
+        <mxCell id="f_sys_db" value="&lt;b&gt;SQL Transactions:&lt;/b&gt;&lt;br&gt;Users, Projects, AST Findings, Scenarios, Requirements, Test Runs, Applied Fixes, Audit Trails" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=2;strokeColor=#0D9488;fontSize=10;fontColor=#134E4A;labelBackgroundColor=#FFFFFF;labelBorderColor=#CBD5E1;endArrow=block;endFill=1;startArrow=block;startFill=1;" edge="1" parent="1" source="system" target="db">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1050" y="750" />
+              <mxPoint x="1050" y="990" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- System <-> File Storage -->
+        <mxCell id="f_sys_fs" value="&lt;b&gt;File I/O Operations:&lt;/b&gt;&lt;br&gt;Save ZIP archives, unpack trees, read raw source files, write diff patches, restore original files" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=2;strokeColor=#2563EB;fontSize=10;fontColor=#1E40AF;labelBackgroundColor=#FFFFFF;labelBorderColor=#CBD5E1;endArrow=block;endFill=1;startArrow=block;startFill=1;" edge="1" parent="1" source="system" target="fs">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="750" y="750" />
+              <mxPoint x="750" y="990" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- ==================== LEGEND & NOTATION ==================== -->
+        <mxCell id="legend_box" value="" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#94A3B8;strokeWidth=1.5;arcSize=6;shadow=1;" vertex="1" parent="1">
+          <mxGeometry x="50" y="1030" width="460" height="150" as="geometry" />
+        </mxCell>
+        <mxCell id="leg_title" value="&lt;b&gt;Context Diagram Legend (DFD Level 0 Notation)&lt;/b&gt;" style="text;html=1;fontSize=12;fontStyle=1;align=left;fillColor=none;strokeColor=none;fontColor=#0F172A;" vertex="1" parent="1">
+          <mxGeometry x="65" y="1040" width="350" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="leg_content" value="&lt;b&gt;Central Boundary:&lt;/b&gt; The target software application being designed (Project Oracle)&lt;br&gt;&lt;b&gt;External Entities (Rectangles):&lt;/b&gt; Actors, services, or hardware outside system boundary&lt;br&gt;&lt;b&gt;Data Stores (Cylinder / Folder):&lt;/b&gt; Long-term structured database and file persistence&lt;br&gt;&lt;b&gt;Directed Arrows (Data Flows):&lt;/b&gt; Inputs, outputs, and bi-directional payload transfers" style="text;html=1;fontSize=10;align=left;verticalAlign=top;fillColor=none;strokeColor=none;fontColor=#334155;" vertex="1" parent="1">
+          <mxGeometry x="65" y="1065" width="430" height="105" as="geometry" />
+        </mxCell>
+
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

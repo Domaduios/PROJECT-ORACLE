@@ -1,0 +1,8 @@
+# Image used by PROJECT ORACLE to run Python repositories' tests in isolation.
+# Build:  docker build -t oracle-sandbox-python:latest -f sandbox/Dockerfile.python sandbox
+# Runtime flags (network none, read-only, non-root, limits) are applied by
+# backend/app/services/sandbox.py — this image only provides the interpreter + pytest.
+FROM python:3.12-slim
+RUN pip install --no-cache-dir pytest==8.3.4 && useradd -u 65534 -o -M -s /usr/sbin/nologin sandbox || true
+USER 65534:65534
+WORKDIR /work

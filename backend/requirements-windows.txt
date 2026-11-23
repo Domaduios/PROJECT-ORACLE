@@ -1,0 +1,23 @@
+# Windows-compatible requirements (no C++ compiler needed)
+# Core FastAPI (compatible versions)
+fastapi==0.115.0
+uvicorn==0.32.1
+python-multipart==0.0.12
+
+# Database
+sqlalchemy==2.0.36
+alembic==1.14.0
+
+# Validation
+pydantic==2.9.2
+pydantic-settings==2.6.1
+email-validator==2.2.0
+
+# Security
+pyjwt==2.9.0
+bcrypt==4.2.0
+
+# HTTP client
+httpx==0.27.2
+
+# Skip psycopg2-binary (PostgreSQL) - we'll use SQLite only
