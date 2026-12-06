@@ -715,19 +715,23 @@ function renderTests() {
     <section class="panel panel-pad">
       <div class="section-row" style="margin-bottom:8px">
         <div class="panel-kicker">DETECTED FRAMEWORKS</div>
-        ${hasFrameworks ? _diagBadge('ok') : `<span class="badge medium">Framework not detected</span>`}
+        ${hasFrameworks ? _diagBadge('ok') : hasApprovedPlan ? `<span class="badge info">Approved Test Plan Ready</span>` : `<span class="badge medium">Framework not detected</span>`}
       </div>
-      ${hasFrameworks ? p.detected.map((x) => `<div class="score"><span>${esc(x.label)}<br/><small class="muted">${esc(x.evidence)}</small></span><strong>${esc(x.framework)}</strong></div>`).join('') : `
+      ${hasFrameworks ? p.detected.map((x) => `<div class="score"><span>${esc(x.label)}<br/><small class="muted">${esc(x.evidence)}</small></span><strong>${esc(x.framework)}</strong></div>`).join('') : (hasApprovedPlan ? `
         <div class="alert info" style="margin-top:8px">
-          <strong>No supported test framework detected in this repository.</strong><br/>
-          <strong>Run tests</strong> stays disabled until real test files exist so no fake tests or arbitrary commands are ever run.
+          <strong>No repository test files found — using Approved Intelligent Test Plan #${tplan.id} (${esc(tplan.framework)}).</strong><br/>
+          ${approvedPlanCases.length} approved executable test case(s) are ready to run in the local Docker sandbox.
+        </div>` : `
+        <div class="alert info" style="margin-top:8px">
+          <strong>No existing test files detected in this repository.</strong><br/>
+          Click <strong>Generate Test Plan</strong> and approve at least one executable test case below, or add real test files matching the patterns below.
         </div>
         <div class="tiny muted" style="margin-top:10px;line-height:1.6">
           <strong>Supported runners &amp; detection patterns:</strong><br/>
           • <strong>Python (pytest):</strong> <code>test_*.py</code>, <code>*_test.py</code>, <code>pytest.ini</code>, or <code>conftest.py</code><br/>
           • <strong>JavaScript (Node.js <code>node:test</code>):</strong> <code>*.test.js</code> or <code>*.test.mjs</code><br/>
-          Add real test files matching one of these patterns to your repository, then click <strong>Retry Diagnostics</strong>.
-        </div>`}
+          Once a plan is approved or test files are added, click <strong>Run tests</strong> or <strong>Retry Diagnostics</strong>.
+        </div>`)}
     </section>
     <section class="panel panel-pad">
       <div class="section-row" style="margin-bottom:8px">
@@ -852,7 +856,7 @@ function renderTests() {
       <p class="tiny muted" style="margin:0">Note: This is local execution using your machine's Docker Desktop installation—test code is not sent to a cloud test runner.</p>
     </div>
   </details>
-  <section class="panel panel-pad"><div class="section-row"><h2 class="panel-title">Run history</h2><button class="btn btn-ghost btn-small" data-action="load-tests">${esc(t('refresh'))}</button></div>${state.testRuns.length ? state.testRuns.map((r) => {
+  <section class="panel panel-pad" id="run-history-panel"><div class="section-row"><h2 class="panel-title">Run history</h2><button class="btn btn-ghost btn-small" data-action="load-tests">${esc(t('refresh'))}</button></div>${state.testRuns.length ? state.testRuns.map((r) => {
     const busy = Boolean(state.testActionBusy[r.id]);
     return `<article class="finding"><div class="finding-top">${_runStatusBadge(r.status)}<div style="flex:1"><div class="finding-title">${esc(r.framework)} · ${fmtDate(r.created_at)}</div><div class="finding-meta"><span>${esc(r.command_display)}</span><span>Passed: ${r.tests_passed ?? '—'}</span><span>Failed: ${r.tests_failed ?? '—'}</span><span>Total: ${r.tests_total ?? '—'}</span><span>Exit: ${r.exit_code != null ? esc(r.exit_code) : '—'}</span><span>Duration: ${r.duration_seconds != null ? `${esc(r.duration_seconds)}s` : '—'}</span>${r.runner ? `<span>Runner: ${esc(r.runner)}</span>` : ''}</div></div>${['awaiting_approval', 'queued', 'running'].includes(r.status) ? `<div class="toolbar">${r.status === 'awaiting_approval' ? `<button class="btn btn-ghost btn-small" data-action="approve-test" data-id="${r.id}" ${busy ? 'disabled' : ''}>${busy ? 'Working…' : esc(t('approve'))}</button>` : ''}<button class="btn btn-danger btn-small" data-action="cancel-test" data-id="${r.id}" ${busy ? 'disabled' : ''}>${esc(t('cancel'))}</button></div>` : ''}</div>${r.status === 'awaiting_approval' ? `<div class="alert info" style="margin-top:10px">Approval required: Review the command above and click <strong>Approve</strong> to execute it inside the local Docker sandbox.</div>` : ''}${r.blocked_reason ? `<p class="details">${esc(r.blocked_reason)}</p>` : ''}${r.stdout || r.stderr ? `<details style="margin-top:10px"><summary class="tiny">${esc(t('details'))}</summary><pre class="code">${esc((r.stdout || '') + '\n' + (r.stderr || ''))}</pre></details>` : ''}</article>`;
   }).join('') : emptyView('No test runs for this project yet', 'Run history is specific to the selected project. Once a supported framework is detected and you approve a run, execution results will appear here.', '', 'clipboard', 'empty-compact')}</section>`;
@@ -1222,10 +1226,10 @@ async function viewFor(route) {
   if (key === 'requirements') { const [requirements,trace]=await Promise.all([safeLoad(()=>api.get(`/projects/${state.projectId}/requirements`),[]),safeLoad(()=>api.get(`/projects/${state.projectId}/traceability`),[])]);state.requirements=requirements;state.traceability=Array.isArray(trace)?trace:(trace?.rows||[]); return renderShell(renderRequirements(),'requirements'); }
   if (key === 'tests') {
     const [plan, runs, diag, plans] = await Promise.all([
-      safeLoad(() => api.get(`/projects/${state.projectId}/test-plan`)),
-      safeLoad(() => api.get(`/projects/${state.projectId}/test-runs`), []),
-      safeLoad(() => api.get(`/system/sandbox/diagnostics?project_id=${state.projectId}`), null),
-      safeLoad(() => api.get(`/projects/${state.projectId}/test-plans`), []),
+      safeLoad(() => api.get(`/projects/${state.projectId}/test-plan`, { fresh: true })),
+      safeLoad(() => api.get(`/projects/${state.projectId}/test-runs`, { fresh: true }), []),
+      safeLoad(() => api.get(`/system/sandbox/diagnostics?project_id=${state.projectId}`, { fresh: true }), null),
+      safeLoad(() => api.get(`/projects/${state.projectId}/test-plans`, { fresh: true }), []),
     ]);
     state.testPlan = plan;
     state.testRuns = runs || [];
@@ -1711,8 +1715,9 @@ async function approveTest(id) {
   state.testActionBusy[id] = true;
   render();
   try {
-    await api.post(`/projects/${state.projectId}/test-runs/${id}/approve`);
-    toast('Test run approved');
+    const updated = await api.post(`/projects/${state.projectId}/test-runs/${id}/approve`);
+    if (updated) state.testRuns = state.testRuns.map(r => r.id === id ? updated : r);
+    toast('Test run approved — executing in Docker sandbox');
   } catch (e) {
     toast(e.message, 'error');
   } finally {
@@ -1952,10 +1957,12 @@ async function submitCreateTest(form) {
   state.testCreating = true;
   if (btn) { btn.disabled = true; btn.textContent = 'Creating…'; }
   try {
-    await api.post(`/projects/${state.projectId}/test-runs`, test_plan_id ? { framework, test_plan_id } : { framework });
+    const created = await api.post(`/projects/${state.projectId}/test-runs`, test_plan_id ? { framework, test_plan_id } : { framework });
+    if (created) state.testRuns = [created, ...state.testRuns.filter(r => r.id !== created.id)];
     closeModal();
-    toast('Test run created for approval');
-    render();
+    toast('Test run created — click Approve in Run history to execute');
+    await render();
+    document.querySelector('#run-history-panel')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   } catch (e) {
     const err = form.querySelector('[data-modal-error]');
     if (err) err.innerHTML = `<div class="alert">${esc(e.message)}</div>`;
@@ -2479,7 +2486,7 @@ function bind(){
     if(action==='filter-improvements'){state.improvementsFilter=el.dataset.status||'all';render();}
     if(action==='imp-status')updateImprovementStatus(Number(el.dataset.id),el.dataset.status);
     if(action==='test-ai')testAI();
-    if(action==='load-tests')render();
+    if(action==='load-tests'){api.clearCache();render({background:true});}
     if(action==='load-graph'){state.graph=await safeLoad(()=>api.get(`/projects/${state.projectId}/graph`));render();}
     if(action==='toggle-graph-mode'){state.graphMode=state.graphMode==='3d'?'2d':'3d';render();}
     if(action==='graph-zoom-in')graphController.zoomBy(1.25);
