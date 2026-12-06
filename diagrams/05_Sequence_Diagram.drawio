@@ -1,0 +1,100 @@
+<mxfile host="app.diagrams.net" agent="PROJECT ORACLE" version="24.7.17">
+  <diagram id="sequence-diagram" name="Sequence Diagram">
+    <mxGraphModel dx="1400" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1420" pageHeight="900" background="#0B1220">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="hdr" value="&lt;b&gt;05 · Sequence Diagram — Analysis &amp; Approval-Gated Test Execution&lt;/b&gt;&lt;br/&gt;&lt;span style=&quot;font-size:11px;color:#94A3B8&quot;&gt;Chronological flow from repository import &amp; indexing through test approval, Docker execution, and Run History&lt;/span&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#0F172A;strokeColor=#1E293B;strokeWidth=1.5;fontColor=#6DE5ED;fontFamily=Segoe UI;fontSize=16;align=left;spacingLeft=16;" vertex="1" parent="1">
+          <mxGeometry x="30" y="18" width="1360" height="54" as="geometry" />
+        </mxCell>
+        <mxCell id="l_usr" value="&lt;b&gt;:Developer&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#1E293B;strokeColor=#38BDF8;strokeWidth=2;fontColor=#F1F5F9;fontFamily=Segoe UI;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="40" y="95" width="170" height="48" as="geometry" />
+        </mxCell>
+        <mxCell id="l_fe" value="&lt;b&gt;:FrontendSPA&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#111C33;strokeColor=#6DE5ED;strokeWidth=2;fontColor=#F1F5F9;fontFamily=Segoe UI;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="260" y="95" width="170" height="48" as="geometry" />
+        </mxCell>
+        <mxCell id="l_api" value="&lt;b&gt;:FastAPIBackend&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#1A183B;strokeColor=#A88BFF;strokeWidth=2;fontColor=#F1F5F9;fontFamily=Segoe UI;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="480" y="95" width="170" height="48" as="geometry" />
+        </mxCell>
+        <mxCell id="l_svc" value="&lt;b&gt;:Indexer &amp;amp; Analyzer&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#1A183B;strokeColor=#A88BFF;strokeWidth=2;fontColor=#F1F5F9;fontFamily=Segoe UI;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="710" y="95" width="170" height="48" as="geometry" />
+        </mxCell>
+        <mxCell id="l_db" value="&lt;b&gt;:SupabaseDB&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#0D2B26;strokeColor=#10B981;strokeWidth=2;fontColor=#F1F5F9;fontFamily=Segoe UI;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="950" y="95" width="170" height="48" as="geometry" />
+        </mxCell>
+        <mxCell id="l_dkr" value="&lt;b&gt;:DockerSandbox&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#2A1B3D;strokeColor=#C084FC;strokeWidth=2;fontColor=#F1F5F9;fontFamily=Segoe UI;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="1180" y="95" width="170" height="48" as="geometry" />
+        </mxCell>
+        <mxCell id="l_usr_bar" value="" style="shape=line;direction=south;strokeColor=#475569;strokeWidth=1.5;dashed=1;fillColor=none;" vertex="1" parent="1">
+          <mxGeometry x="124" y="143" width="2" height="720" as="geometry" />
+        </mxCell>
+        <mxCell id="l_fe_bar" value="" style="shape=line;direction=south;strokeColor=#475569;strokeWidth=1.5;dashed=1;fillColor=none;" vertex="1" parent="1">
+          <mxGeometry x="344" y="143" width="2" height="720" as="geometry" />
+        </mxCell>
+        <mxCell id="l_api_bar" value="" style="shape=line;direction=south;strokeColor=#475569;strokeWidth=1.5;dashed=1;fillColor=none;" vertex="1" parent="1">
+          <mxGeometry x="564" y="143" width="2" height="720" as="geometry" />
+        </mxCell>
+        <mxCell id="l_svc_bar" value="" style="shape=line;direction=south;strokeColor=#475569;strokeWidth=1.5;dashed=1;fillColor=none;" vertex="1" parent="1">
+          <mxGeometry x="794" y="143" width="2" height="720" as="geometry" />
+        </mxCell>
+        <mxCell id="l_db_bar" value="" style="shape=line;direction=south;strokeColor=#475569;strokeWidth=1.5;dashed=1;fillColor=none;" vertex="1" parent="1">
+          <mxGeometry x="1034" y="143" width="2" height="720" as="geometry" />
+        </mxCell>
+        <mxCell id="l_dkr_bar" value="" style="shape=line;direction=south;strokeColor=#475569;strokeWidth=1.5;dashed=1;fillColor=none;" vertex="1" parent="1">
+          <mxGeometry x="1264" y="143" width="2" height="720" as="geometry" />
+        </mxCell>
+        <mxCell id="alt_box" value="&lt;div style=&quot;text-align:left;padding:4px 8px;font-size:10.5px;color:#C084FC&quot;&gt;&lt;b&gt;alt&lt;/b&gt; [Sandbox Operational &amp;amp; Framework Supported]&lt;/div&gt;" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;fillColor=rgba(168,85,247,0.06);strokeColor=#C084FC;strokeWidth=1.5;dashed=1;" vertex="1" parent="1">
+          <mxGeometry x="450" y="555" width="920" height="215" as="geometry" />
+        </mxCell>
+        <mxCell id="m1" value="&lt;div style=&quot;border-bottom:2px solid #38BDF8;padding-bottom:2px;font-size:10.5px;color:#F1F5F9;text-align:center&quot;&gt;1: Import Repo (GitHub URL / ZIP) →&lt;/div&gt;" style="text;html=1;whiteSpace=nowrap;fillColor=none;strokeColor=none;" vertex="1" parent="1">
+          <mxGeometry x="125" y="172" width="220" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="m2" value="&lt;div style=&quot;border-bottom:2px solid #6DE5ED;padding-bottom:2px;font-size:10.5px;color:#F1F5F9;text-align:center&quot;&gt;2: POST /api/v1/projects/ →&lt;/div&gt;" style="text;html=1;whiteSpace=nowrap;fillColor=none;strokeColor=none;" vertex="1" parent="1">
+          <mxGeometry x="345" y="212" width="220" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="m3" value="&lt;div style=&quot;border-bottom:2px solid #A88BFF;padding-bottom:2px;font-size:10.5px;color:#F1F5F9;text-align:center&quot;&gt;3: clone_public_repo() &amp;amp; index_repository() →&lt;/div&gt;" style="text;html=1;whiteSpace=nowrap;fillColor=none;strokeColor=none;" vertex="1" parent="1">
+          <mxGeometry x="565" y="252" width="230" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="m4" value="&lt;div style=&quot;border-bottom:2px solid #10B981;padding-bottom:2px;font-size:10.5px;color:#F1F5F9;text-align:center&quot;&gt;4: INSERT Project (ready_for_analysis, source_metadata) →&lt;/div&gt;" style="text;html=1;whiteSpace=nowrap;fillColor=none;strokeColor=none;" vertex="1" parent="1">
+          <mxGeometry x="565" y="292" width="470" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="m5" value="&lt;div style=&quot;border-bottom:2px solid #A88BFF;padding-bottom:2px;font-size:10.5px;color:#F1F5F9;text-align:center&quot;&gt;5: queue_initial_analysis() → analyze_repository() →&lt;/div&gt;" style="text;html=1;whiteSpace=nowrap;fillColor=none;strokeColor=none;" vertex="1" parent="1">
+          <mxGeometry x="565" y="332" width="230" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="m6" value="&lt;div style=&quot;border-bottom:2px solid #10B981;padding-bottom:2px;font-size:10.5px;color:#F1F5F9;text-align:center&quot;&gt;6: SAVE AnalysisJob (COMPLETED, metrics, findings) →&lt;/div&gt;" style="text;html=1;whiteSpace=nowrap;fillColor=none;strokeColor=none;" vertex="1" parent="1">
+          <mxGeometry x="795" y="372" width="240" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="m7" value="&lt;div style=&quot;border-bottom:2px solid #6DE5ED;padding-bottom:2px;font-size:10.5px;color:#F1F5F9;text-align:center&quot;&gt;7: POST /test-plans/generate → Persist TestPlan →&lt;/div&gt;" style="text;html=1;whiteSpace=nowrap;fillColor=none;strokeColor=none;" vertex="1" parent="1">
+          <mxGeometry x="125" y="417" width="440" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="m8" value="&lt;div style=&quot;border-bottom:2px solid #6DE5ED;padding-bottom:2px;font-size:10.5px;color:#F1F5F9;text-align:center&quot;&gt;8: PATCH /cases/{id} (review_status = approved) →&lt;/div&gt;" style="text;html=1;whiteSpace=nowrap;fillColor=none;strokeColor=none;" vertex="1" parent="1">
+          <mxGeometry x="125" y="457" width="910" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="m9" value="&lt;div style=&quot;border-bottom:2px solid #6DE5ED;padding-bottom:2px;font-size:10.5px;color:#F1F5F9;text-align:center&quot;&gt;9: POST /test-runs → Stage (awaiting_approval) →&lt;/div&gt;" style="text;html=1;whiteSpace=nowrap;fillColor=none;strokeColor=none;" vertex="1" parent="1">
+          <mxGeometry x="125" y="497" width="440" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="m10" value="&lt;div style=&quot;border-bottom:2px solid #38BDF8;padding-bottom:2px;font-size:10.5px;color:#F1F5F9;text-align:center&quot;&gt;10: POST /test-runs/{id}/approve →&lt;/div&gt;" style="text;html=1;whiteSpace=nowrap;fillColor=none;strokeColor=none;" vertex="1" parent="1">
+          <mxGeometry x="125" y="527" width="440" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="m11" value="&lt;div style=&quot;border-bottom:2px solid #10B981;padding-bottom:2px;font-size:10.5px;color:#F1F5F9;text-align:center&quot;&gt;11: UPDATE TestRun (queued → running) →&lt;/div&gt;" style="text;html=1;whiteSpace=nowrap;fillColor=none;strokeColor=none;" vertex="1" parent="1">
+          <mxGeometry x="565" y="587" width="470" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="m12" value="&lt;div style=&quot;border-bottom:2px solid #C084FC;padding-bottom:2px;font-size:10.5px;color:#F1F5F9;text-align:center&quot;&gt;12: docker run (--network=none, :ro mount) →&lt;/div&gt;" style="text;html=1;whiteSpace=nowrap;fillColor=none;strokeColor=none;" vertex="1" parent="1">
+          <mxGeometry x="565" y="627" width="700" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="m13" value="&lt;div style=&quot;border-bottom:2px dashed #C084FC;padding-bottom:2px;font-size:10.5px;color:#F1F5F9;text-align:center&quot;&gt;← 13: exit_code, parsed counts, redacted logs&lt;/div&gt;" style="text;html=1;whiteSpace=nowrap;fillColor=none;strokeColor=none;" vertex="1" parent="1">
+          <mxGeometry x="565" y="667" width="700" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="m14" value="&lt;div style=&quot;border-bottom:2px solid #10B981;padding-bottom:2px;font-size:10.5px;color:#F1F5F9;text-align:center&quot;&gt;14: UPDATE TestRun (passed / failed / blocked) →&lt;/div&gt;" style="text;html=1;whiteSpace=nowrap;fillColor=none;strokeColor=none;" vertex="1" parent="1">
+          <mxGeometry x="565" y="712" width="470" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="m15" value="&lt;div style=&quot;border-bottom:2px solid #6DE5ED;padding-bottom:2px;font-size:10.5px;color:#F1F5F9;text-align:center&quot;&gt;15: GET /projects/{id}/test-runs (poll / Refresh) →&lt;/div&gt;" style="text;html=1;whiteSpace=nowrap;fillColor=none;strokeColor=none;" vertex="1" parent="1">
+          <mxGeometry x="345" y="787" width="220" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="m16" value="&lt;div style=&quot;border-bottom:2px dashed #6DE5ED;padding-bottom:2px;font-size:10.5px;color:#F1F5F9;text-align:center&quot;&gt;← 16: Render Run History &amp;amp; Execution Logs&lt;/div&gt;" style="text;html=1;whiteSpace=nowrap;fillColor=none;strokeColor=none;" vertex="1" parent="1">
+          <mxGeometry x="125" y="822" width="220" height="24" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

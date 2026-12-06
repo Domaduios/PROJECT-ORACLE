@@ -1,0 +1,61 @@
+<mxfile host="app.diagrams.net" agent="PROJECT ORACLE" version="24.7.17">
+  <diagram id="collaboration-diagram" name="Collaboration Diagram">
+    <mxGraphModel dx="1400" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1420" pageHeight="820" background="#0B1220">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="hdr" value="&lt;b&gt;06 · Collaboration (Communication) Diagram — PROJECT ORACLE&lt;/b&gt;&lt;br/&gt;&lt;span style=&quot;font-size:11px;color:#94A3B8&quot;&gt;Participating objects, communication links, and numbered chronological messages (1–12)&lt;/span&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#0F172A;strokeColor=#1E293B;strokeWidth=1.5;fontColor=#6DE5ED;fontFamily=Segoe UI;fontSize=16;align=left;spacingLeft=16;" vertex="1" parent="1">
+          <mxGeometry x="30" y="18" width="1360" height="54" as="geometry" />
+        </mxCell>
+        <mxCell id="o_usr" value="&lt;u&gt;&lt;b&gt;:Developer&lt;/b&gt;&lt;/u&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#1E293B;strokeColor=#38BDF8;strokeWidth=2;fontColor=#F1F5F9;fontFamily=Segoe UI;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="35" y="350" width="155" height="66" as="geometry" />
+        </mxCell>
+        <mxCell id="o_fe" value="&lt;u&gt;&lt;b&gt;:FrontendSPA&lt;/b&gt;&lt;/u&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#111C33;strokeColor=#6DE5ED;strokeWidth=2;fontColor=#F1F5F9;fontFamily=Segoe UI;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="365" y="350" width="175" height="66" as="geometry" />
+        </mxCell>
+        <mxCell id="o_proj" value="&lt;u&gt;&lt;b&gt;:ProjectsController&lt;/b&gt;&lt;/u&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#1A183B;strokeColor=#A88BFF;strokeWidth=2;fontColor=#F1F5F9;fontFamily=Segoe UI;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="600" y="130" width="190" height="66" as="geometry" />
+        </mxCell>
+        <mxCell id="o_idx" value="&lt;u&gt;&lt;b&gt;:IndexerAndAnalyzer&lt;/b&gt;&lt;/u&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#1A183B;strokeColor=#A88BFF;strokeWidth=2;fontColor=#F1F5F9;fontFamily=Segoe UI;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="980" y="130" width="190" height="66" as="geometry" />
+        </mxCell>
+        <mxCell id="o_run" value="&lt;u&gt;&lt;b&gt;:TestRunnerController&lt;/b&gt;&lt;/u&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#1A183B;strokeColor=#A88BFF;strokeWidth=2;fontColor=#F1F5F9;fontFamily=Segoe UI;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="600" y="570" width="190" height="66" as="geometry" />
+        </mxCell>
+        <mxCell id="o_dkr" value="&lt;u&gt;&lt;b&gt;:DockerSandbox&lt;/b&gt;&lt;/u&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#2A1B3D;strokeColor=#C084FC;strokeWidth=2;fontColor=#F1F5F9;fontFamily=Segoe UI;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="980" y="570" width="190" height="66" as="geometry" />
+        </mxCell>
+        <mxCell id="o_db" value="&lt;u&gt;&lt;b&gt;:SupabasePostgreSQL&lt;/b&gt;&lt;/u&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#0D2B26;strokeColor=#10B981;strokeWidth=2;fontColor=#F1F5F9;fontFamily=Segoe UI;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="1170" y="350" width="210" height="74" as="geometry" />
+        </mxCell>
+        <mxCell id="k1" value="1: submitRepo()
+6: approveCase()
+8: approveRun()
+12: viewRunHistory()" style="rounded=0;html=1;strokeColor=#38BDF8;strokeWidth=1.8;fontColor=#E2E8F0;fontFamily=Segoe UI;fontSize=10.5;labelBackgroundColor=#0B1220;" edge="1" parent="1" source="o_usr" target="o_fe">
+          <mxGeometry relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+        <mxCell id="k2" value="2: POST /projects/" style="rounded=0;html=1;strokeColor=#6DE5ED;strokeWidth=1.8;fontColor=#E2E8F0;fontFamily=Segoe UI;fontSize=10.5;labelBackgroundColor=#0B1220;" edge="1" parent="1" source="o_fe" target="o_proj">
+          <mxGeometry relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+        <mxCell id="k3" value="3: indexRepository()
+4: queueAnalysis()" style="rounded=0;html=1;strokeColor=#A88BFF;strokeWidth=1.8;fontColor=#E2E8F0;fontFamily=Segoe UI;fontSize=10.5;labelBackgroundColor=#0B1220;" edge="1" parent="1" source="o_proj" target="o_idx">
+          <mxGeometry relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+        <mxCell id="k4" value="5: saveMetadata &amp;amp; AnalysisJob" style="rounded=0;html=1;strokeColor=#10B981;strokeWidth=1.8;fontColor=#E2E8F0;fontFamily=Segoe UI;fontSize=10.5;labelBackgroundColor=#0B1220;" edge="1" parent="1" source="o_idx" target="o_db">
+          <mxGeometry relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+        <mxCell id="k5" value="7: POST /test-plans/generate
+8.1: POST /test-runs &amp;amp; /approve
+11: GET /test-runs" style="rounded=0;html=1;strokeColor=#6DE5ED;strokeWidth=1.8;fontColor=#E2E8F0;fontFamily=Segoe UI;fontSize=10.5;labelBackgroundColor=#0B1220;" edge="1" parent="1" source="o_fe" target="o_run">
+          <mxGeometry relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+        <mxCell id="k6" value="9: runTestsIsolated()" style="rounded=0;html=1;strokeColor=#C084FC;strokeWidth=1.8;fontColor=#E2E8F0;fontFamily=Segoe UI;fontSize=10.5;labelBackgroundColor=#0B1220;" edge="1" parent="1" source="o_run" target="o_dkr">
+          <mxGeometry relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+        <mxCell id="k7" value="10: persistTestRun &amp;amp; Results" style="rounded=0;html=1;strokeColor=#10B981;strokeWidth=1.8;fontColor=#E2E8F0;fontFamily=Segoe UI;fontSize=10.5;labelBackgroundColor=#0B1220;" edge="1" parent="1" source="o_run" target="o_db">
+          <mxGeometry relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

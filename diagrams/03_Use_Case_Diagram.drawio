@@ -1,0 +1,121 @@
+<mxfile host="app.diagrams.net" agent="PROJECT ORACLE" version="24.7.17">
+  <diagram id="use-case-diagram" name="Use Case Diagram">
+    <mxGraphModel dx="1400" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1320" pageHeight="840" background="#0B1220">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="hdr" value="&lt;b&gt;03 · Use Case Diagram — PROJECT ORACLE&lt;/b&gt;&lt;br/&gt;&lt;span style=&quot;font-size:11px;color:#94A3B8&quot;&gt;Actors, system boundary, core use cases, and UML &amp;lt;&amp;lt;include&amp;gt;&amp;gt; / &amp;lt;&amp;lt;extend&amp;gt;&amp;gt; relationships&lt;/span&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#0F172A;strokeColor=#1E293B;strokeWidth=1.5;fontColor=#6DE5ED;fontFamily=Segoe UI;fontSize=16;align=left;spacingLeft=16;" vertex="1" parent="1">
+          <mxGeometry x="30" y="18" width="1260" height="54" as="geometry" />
+        </mxCell>
+        <mxCell id="boundary" value="&lt;b&gt;PROJECT ORACLE Platform Boundary&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=top;spacingTop=10;fillColor=rgba(17,28,51,0.45);strokeColor=#334155;strokeWidth=2;fontColor=#6DE5ED;fontFamily=Segoe UI;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry x="250" y="90" width="800" height="720" as="geometry" />
+        </mxCell>
+        <mxCell id="a_dev" value="&lt;b&gt;Developer /&lt;br/&gt;Operator&lt;/b&gt;" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#1E293B;strokeColor=#38BDF8;strokeWidth=2;fontColor=#F1F5F9;fontFamily=Segoe UI;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="70" y="250" width="50" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="a_adm" value="&lt;b&gt;Administrator&lt;/b&gt;&lt;br/&gt;(Superuser)" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#1E293B;strokeColor=#38BDF8;strokeWidth=2;fontColor=#F1F5F9;fontFamily=Segoe UI;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="70" y="590" width="50" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="a_gh" value="&lt;b&gt;GitHub&lt;/b&gt;&lt;br/&gt;(Remote Repo)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#261E14;strokeColor=#F4BC71;strokeWidth=2;fontColor=#F1F5F9;fontFamily=Segoe UI;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="1150" y="185" width="120" height="65" as="geometry" />
+        </mxCell>
+        <mxCell id="a_dkr" value="&lt;b&gt;Docker Engine&lt;/b&gt;&lt;br/&gt;(Sandbox)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#2A1B3D;strokeColor=#C084FC;strokeWidth=2;fontColor=#F1F5F9;fontFamily=Segoe UI;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="1150" y="555" width="120" height="65" as="geometry" />
+        </mxCell>
+        <mxCell id="uc1" value="Register / Sign In (JWT)" style="ellipse;whiteSpace=wrap;html=1;fillColor=#111C33;strokeColor=#6DE5ED;strokeWidth=1.8;fontColor=#F1F5F9;fontFamily=Segoe UI;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="300" y="135" width="190" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="uc2" value="Create / Import Project&lt;br/&gt;(GitHub URL or ZIP)" style="ellipse;whiteSpace=wrap;html=1;fillColor=#111C33;strokeColor=#6DE5ED;strokeWidth=1.8;fontColor=#F1F5F9;fontFamily=Segoe UI;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="300" y="215" width="200" height="56" as="geometry" />
+        </mxCell>
+        <mxCell id="uc3" value="Index Files, Lines &amp;amp;&lt;br/&gt;Languages" style="ellipse;whiteSpace=wrap;html=1;fillColor=#111C33;strokeColor=#6DE5ED;strokeWidth=1.8;fontColor=#F1F5F9;fontFamily=Segoe UI;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="640" y="145" width="210" height="54" as="geometry" />
+        </mxCell>
+        <mxCell id="uc4" value="Sync GitHub Commits&lt;br/&gt;(Auto / Manual / Webhook)" style="ellipse;whiteSpace=wrap;html=1;fillColor=#111C33;strokeColor=#6DE5ED;strokeWidth=1.8;fontColor=#F1F5F9;fontFamily=Segoe UI;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="640" y="225" width="210" height="54" as="geometry" />
+        </mxCell>
+        <mxCell id="uc5" value="Run Static Analysis &amp;amp;&lt;br/&gt;View Findings" style="ellipse;whiteSpace=wrap;html=1;fillColor=#111C33;strokeColor=#6DE5ED;strokeWidth=1.8;fontColor=#F1F5F9;fontFamily=Segoe UI;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="300" y="305" width="200" height="54" as="geometry" />
+        </mxCell>
+        <mxCell id="uc6" value="Generate AI Summary &amp;amp;&lt;br/&gt;Localized Fix Preview" style="ellipse;whiteSpace=wrap;html=1;fillColor=#111C33;strokeColor=#6DE5ED;strokeWidth=1.8;fontColor=#F1F5F9;fontFamily=Segoe UI;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="640" y="305" width="210" height="54" as="geometry" />
+        </mxCell>
+        <mxCell id="uc7" value="View Dashboard &amp;amp; 6 Charts" style="ellipse;whiteSpace=wrap;html=1;fillColor=#111C33;strokeColor=#6DE5ED;strokeWidth=1.8;fontColor=#F1F5F9;fontFamily=Segoe UI;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="300" y="385" width="200" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="uc8" value="Manage Improvements &amp;amp;&lt;br/&gt;Applied Fixes" style="ellipse;whiteSpace=wrap;html=1;fillColor=#111C33;strokeColor=#6DE5ED;strokeWidth=1.8;fontColor=#F1F5F9;fontFamily=Segoe UI;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="640" y="385" width="210" height="54" as="geometry" />
+        </mxCell>
+        <mxCell id="uc9" value="Manage Requirements &amp;amp;&lt;br/&gt;Scenarios" style="ellipse;whiteSpace=wrap;html=1;fillColor=#111C33;strokeColor=#6DE5ED;strokeWidth=1.8;fontColor=#F1F5F9;fontFamily=Segoe UI;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="300" y="465" width="200" height="54" as="geometry" />
+        </mxCell>
+        <mxCell id="uc10" value="Generate &amp;amp; Review&lt;br/&gt;Intelligent Test Plan" style="ellipse;whiteSpace=wrap;html=1;fillColor=#111C33;strokeColor=#6DE5ED;strokeWidth=1.8;fontColor=#F1F5F9;fontFamily=Segoe UI;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="300" y="545" width="200" height="54" as="geometry" />
+        </mxCell>
+        <mxCell id="uc11" value="Approve Test Cases &amp;amp;&lt;br/&gt;Stage Test Run" style="ellipse;whiteSpace=wrap;html=1;fillColor=#111C33;strokeColor=#6DE5ED;strokeWidth=1.8;fontColor=#F1F5F9;fontFamily=Segoe UI;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="640" y="545" width="210" height="54" as="geometry" />
+        </mxCell>
+        <mxCell id="uc12" value="Execute Tests in Isolated&lt;br/&gt;Docker Sandbox" style="ellipse;whiteSpace=wrap;html=1;fillColor=#111C33;strokeColor=#6DE5ED;strokeWidth=1.8;fontColor=#F1F5F9;fontFamily=Segoe UI;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="640" y="635" width="210" height="54" as="geometry" />
+        </mxCell>
+        <mxCell id="uc13" value="View Run History &amp;amp; Logs" style="ellipse;whiteSpace=wrap;html=1;fillColor=#111C33;strokeColor=#6DE5ED;strokeWidth=1.8;fontColor=#F1F5F9;fontFamily=Segoe UI;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="300" y="635" width="200" height="54" as="geometry" />
+        </mxCell>
+        <mxCell id="uc14" value="Diagnostics &amp;amp; Repair&lt;br/&gt;Sandbox Environment" style="ellipse;whiteSpace=wrap;html=1;fillColor=#111C33;strokeColor=#6DE5ED;strokeWidth=1.8;fontColor=#F1F5F9;fontFamily=Segoe UI;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="300" y="725" width="220" height="54" as="geometry" />
+        </mxCell>
+        <mxCell id="u1" value="" style="rounded=0;html=1;strokeColor=#38BDF8;strokeWidth=1.8;fontColor=#E2E8F0;fontFamily=Segoe UI;fontSize=10.5;labelBackgroundColor=#0B1220;endArrow=none;" edge="1" parent="1" source="a_dev" target="uc1">
+          <mxGeometry relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+        <mxCell id="u2" value="" style="rounded=0;html=1;strokeColor=#38BDF8;strokeWidth=1.8;fontColor=#E2E8F0;fontFamily=Segoe UI;fontSize=10.5;labelBackgroundColor=#0B1220;endArrow=none;" edge="1" parent="1" source="a_dev" target="uc2">
+          <mxGeometry relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+        <mxCell id="u3" value="" style="rounded=0;html=1;strokeColor=#38BDF8;strokeWidth=1.8;fontColor=#E2E8F0;fontFamily=Segoe UI;fontSize=10.5;labelBackgroundColor=#0B1220;endArrow=none;" edge="1" parent="1" source="a_dev" target="uc5">
+          <mxGeometry relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+        <mxCell id="u4" value="" style="rounded=0;html=1;strokeColor=#38BDF8;strokeWidth=1.8;fontColor=#E2E8F0;fontFamily=Segoe UI;fontSize=10.5;labelBackgroundColor=#0B1220;endArrow=none;" edge="1" parent="1" source="a_dev" target="uc7">
+          <mxGeometry relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+        <mxCell id="u5" value="" style="rounded=0;html=1;strokeColor=#38BDF8;strokeWidth=1.8;fontColor=#E2E8F0;fontFamily=Segoe UI;fontSize=10.5;labelBackgroundColor=#0B1220;endArrow=none;" edge="1" parent="1" source="a_dev" target="uc9">
+          <mxGeometry relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+        <mxCell id="u6" value="" style="rounded=0;html=1;strokeColor=#38BDF8;strokeWidth=1.8;fontColor=#E2E8F0;fontFamily=Segoe UI;fontSize=10.5;labelBackgroundColor=#0B1220;endArrow=none;" edge="1" parent="1" source="a_dev" target="uc10">
+          <mxGeometry relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+        <mxCell id="u7" value="" style="rounded=0;html=1;strokeColor=#38BDF8;strokeWidth=1.8;fontColor=#E2E8F0;fontFamily=Segoe UI;fontSize=10.5;labelBackgroundColor=#0B1220;endArrow=none;" edge="1" parent="1" source="a_dev" target="uc13">
+          <mxGeometry relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+        <mxCell id="u8" value="extends" style="rounded=0;html=1;strokeColor=#38BDF8;strokeWidth=1.8;fontColor=#E2E8F0;fontFamily=Segoe UI;fontSize=10.5;labelBackgroundColor=#0B1220;endArrow=block;endFill=0;" edge="1" parent="1" source="a_adm" target="a_dev">
+          <mxGeometry relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+        <mxCell id="u9" value="" style="rounded=0;html=1;strokeColor=#38BDF8;strokeWidth=1.8;fontColor=#E2E8F0;fontFamily=Segoe UI;fontSize=10.5;labelBackgroundColor=#0B1220;endArrow=none;" edge="1" parent="1" source="a_adm" target="uc14">
+          <mxGeometry relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+        <mxCell id="u10" value="&amp;lt;&amp;lt;include&amp;gt;&amp;gt;" style="rounded=0;html=1;strokeColor=#6DE5ED;strokeWidth=1.8;fontColor=#E2E8F0;fontFamily=Segoe UI;fontSize=10.5;labelBackgroundColor=#0B1220;dashed=1;" edge="1" parent="1" source="uc2" target="uc3">
+          <mxGeometry relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+        <mxCell id="u11" value="&amp;lt;&amp;lt;include&amp;gt;&amp;gt;" style="rounded=0;html=1;strokeColor=#6DE5ED;strokeWidth=1.8;fontColor=#E2E8F0;fontFamily=Segoe UI;fontSize=10.5;labelBackgroundColor=#0B1220;dashed=1;" edge="1" parent="1" source="uc4" target="uc3">
+          <mxGeometry relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+        <mxCell id="u12" value="&amp;lt;&amp;lt;extend&amp;gt;&amp;gt;" style="rounded=0;html=1;strokeColor=#A88BFF;strokeWidth=1.8;fontColor=#E2E8F0;fontFamily=Segoe UI;fontSize=10.5;labelBackgroundColor=#0B1220;dashed=1;" edge="1" parent="1" source="uc6" target="uc5">
+          <mxGeometry relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+        <mxCell id="u13" value="&amp;lt;&amp;lt;include&amp;gt;&amp;gt;" style="rounded=0;html=1;strokeColor=#6DE5ED;strokeWidth=1.8;fontColor=#E2E8F0;fontFamily=Segoe UI;fontSize=10.5;labelBackgroundColor=#0B1220;dashed=1;" edge="1" parent="1" source="uc10" target="uc11">
+          <mxGeometry relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+        <mxCell id="u14" value="&amp;lt;&amp;lt;include&amp;gt;&amp;gt;" style="rounded=0;html=1;strokeColor=#6DE5ED;strokeWidth=1.8;fontColor=#E2E8F0;fontFamily=Segoe UI;fontSize=10.5;labelBackgroundColor=#0B1220;dashed=1;" edge="1" parent="1" source="uc11" target="uc12">
+          <mxGeometry relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+        <mxCell id="u15" value="&amp;lt;&amp;lt;extend&amp;gt;&amp;gt;" style="rounded=0;html=1;strokeColor=#A88BFF;strokeWidth=1.8;fontColor=#E2E8F0;fontFamily=Segoe UI;fontSize=10.5;labelBackgroundColor=#0B1220;dashed=1;" edge="1" parent="1" source="uc13" target="uc12">
+          <mxGeometry relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+        <mxCell id="u16" value="" style="rounded=0;html=1;strokeColor=#F4BC71;strokeWidth=1.8;fontColor=#E2E8F0;fontFamily=Segoe UI;fontSize=10.5;labelBackgroundColor=#0B1220;endArrow=none;" edge="1" parent="1" source="uc4" target="a_gh">
+          <mxGeometry relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+        <mxCell id="u17" value="" style="rounded=0;html=1;strokeColor=#C084FC;strokeWidth=1.8;fontColor=#E2E8F0;fontFamily=Segoe UI;fontSize=10.5;labelBackgroundColor=#0B1220;endArrow=none;" edge="1" parent="1" source="uc12" target="a_dkr">
+          <mxGeometry relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

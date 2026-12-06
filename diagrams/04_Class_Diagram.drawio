@@ -1,0 +1,82 @@
+<mxfile host="app.diagrams.net" agent="PROJECT ORACLE" version="24.7.17">
+  <diagram id="class-diagram" name="Class Diagram">
+    <mxGraphModel dx="1400" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1480" pageHeight="960" background="#0B1220">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="hdr" value="&lt;b&gt;04 · Class Diagram — PROJECT ORACLE&lt;/b&gt;&lt;br/&gt;&lt;span style=&quot;font-size:11px;color:#94A3B8&quot;&gt;SQLAlchemy ORM domain models &amp; multiplicities (cross-checked with backend/app/models/entities.py &amp; audit.py)&lt;/span&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#0F172A;strokeColor=#1E293B;strokeWidth=1.5;fontColor=#6DE5ED;fontFamily=Segoe UI;fontSize=16;align=left;spacingLeft=16;" vertex="1" parent="1">
+          <mxGeometry x="30" y="18" width="1420" height="54" as="geometry" />
+        </mxCell>
+        <mxCell id="User" value="&lt;div style=&quot;text-align:center;font-weight:700;padding:4px;border-bottom:1px solid #334155;color:#6DE5ED&quot;&gt;User&lt;/div&gt;&lt;div style=&quot;text-align:left;padding:6px 8px;font-size:10.5px;line-height:1.4;border-bottom:1px solid #334155&quot;&gt;+ id: int [PK]&lt;br/&gt;+ email: str [unique]&lt;br/&gt;+ username: str [unique]&lt;br/&gt;+ hashed_password: str&lt;br/&gt;+ is_active: bool&lt;br/&gt;+ is_superuser: bool&lt;br/&gt;+ ai_provider: str?&lt;br/&gt;+ ai_model: str?&lt;br/&gt;+ created_at: datetime&lt;/div&gt;" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=top;fillColor=#111C33;strokeColor=#A88BFF;strokeWidth=1.8;fontColor=#F1F5F9;fontFamily=Segoe UI;" vertex="1" parent="1">
+          <mxGeometry x="40" y="110" width="250" height="210" as="geometry" />
+        </mxCell>
+        <mxCell id="AuditEvent" value="&lt;div style=&quot;text-align:center;font-weight:700;padding:4px;border-bottom:1px solid #334155;color:#6DE5ED&quot;&gt;AuditEvent&lt;/div&gt;&lt;div style=&quot;text-align:left;padding:6px 8px;font-size:10.5px;line-height:1.4;border-bottom:1px solid #334155&quot;&gt;+ id: int [PK]&lt;br/&gt;+ user_id: int? [FK]&lt;br/&gt;+ action: str&lt;br/&gt;+ project_id: int?&lt;br/&gt;+ details: JSON?&lt;br/&gt;+ created_at: datetime&lt;/div&gt;" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=top;fillColor=#111C33;strokeColor=#A88BFF;strokeWidth=1.8;fontColor=#F1F5F9;fontFamily=Segoe UI;" vertex="1" parent="1">
+          <mxGeometry x="40" y="400" width="250" height="145" as="geometry" />
+        </mxCell>
+        <mxCell id="Project" value="&lt;div style=&quot;text-align:center;font-weight:700;padding:4px;border-bottom:1px solid #334155;color:#6DE5ED&quot;&gt;Project&lt;/div&gt;&lt;div style=&quot;text-align:left;padding:6px 8px;font-size:10.5px;line-height:1.4;border-bottom:1px solid #334155&quot;&gt;+ id: int [PK]&lt;br/&gt;+ owner_id: int [FK]&lt;br/&gt;+ name: str&lt;br/&gt;+ status: ProjectStatus&lt;br/&gt;+ repository_url: str?&lt;br/&gt;+ repository_type: str?&lt;br/&gt;+ repository_commit: str?&lt;br/&gt;+ lifecycle_status: str&lt;br/&gt;+ source_metadata: JSON?&lt;br/&gt;+ sync_status: str&lt;br/&gt;+ reanalysis_required: bool&lt;/div&gt;&lt;div style=&quot;text-align:left;padding:5px 8px;font-size:10.5px;color:#93C5FD&quot;&gt;+ has_repository(): bool&lt;br/&gt;+ source_status(): str&lt;/div&gt;" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=top;fillColor=#111C33;strokeColor=#A88BFF;strokeWidth=1.8;fontColor=#F1F5F9;fontFamily=Segoe UI;" vertex="1" parent="1">
+          <mxGeometry x="410" y="100" width="290" height="275" as="geometry" />
+        </mxCell>
+        <mxCell id="AnalysisJob" value="&lt;div style=&quot;text-align:center;font-weight:700;padding:4px;border-bottom:1px solid #334155;color:#6DE5ED&quot;&gt;AnalysisJob&lt;/div&gt;&lt;div style=&quot;text-align:left;padding:6px 8px;font-size:10.5px;line-height:1.4;border-bottom:1px solid #334155&quot;&gt;+ id: int [PK]&lt;br/&gt;+ project_id: int [FK]&lt;br/&gt;+ status: JobStatus&lt;br/&gt;+ findings: JSON?&lt;br/&gt;+ metrics: JSON?&lt;br/&gt;+ graph: JSON?&lt;br/&gt;+ summary: str?&lt;br/&gt;+ source_commit: str?&lt;/div&gt;" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=top;fillColor=#111C33;strokeColor=#A88BFF;strokeWidth=1.8;fontColor=#F1F5F9;fontFamily=Segoe UI;" vertex="1" parent="1">
+          <mxGeometry x="840" y="100" width="260" height="195" as="geometry" />
+        </mxCell>
+        <mxCell id="ImprovementSuggestion" value="&lt;div style=&quot;text-align:center;font-weight:700;padding:4px;border-bottom:1px solid #334155;color:#6DE5ED&quot;&gt;ImprovementSuggestion&lt;/div&gt;&lt;div style=&quot;text-align:left;padding:6px 8px;font-size:10.5px;line-height:1.4;border-bottom:1px solid #334155&quot;&gt;+ id: int [PK]&lt;br/&gt;+ project_id: int [FK]&lt;br/&gt;+ analysis_id: int? [FK]&lt;br/&gt;+ batch_id: str&lt;br/&gt;+ title: str&lt;br/&gt;+ category: str?&lt;br/&gt;+ priority: str&lt;br/&gt;+ health_score: float?&lt;br/&gt;+ status: str&lt;/div&gt;" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=top;fillColor=#111C33;strokeColor=#A88BFF;strokeWidth=1.8;fontColor=#F1F5F9;fontFamily=Segoe UI;" vertex="1" parent="1">
+          <mxGeometry x="1180" y="100" width="260" height="195" as="geometry" />
+        </mxCell>
+        <mxCell id="AppliedFix" value="&lt;div style=&quot;text-align:center;font-weight:700;padding:4px;border-bottom:1px solid #334155;color:#6DE5ED&quot;&gt;AppliedFix&lt;/div&gt;&lt;div style=&quot;text-align:left;padding:6px 8px;font-size:10.5px;line-height:1.4;border-bottom:1px solid #334155&quot;&gt;+ id: int [PK]&lt;br/&gt;+ project_id: int [FK]&lt;br/&gt;+ user_id: int [FK]&lt;br/&gt;+ file_path: str&lt;br/&gt;+ diff: str?&lt;br/&gt;+ original_content: str&lt;br/&gt;+ reverted_at: datetime?&lt;/div&gt;" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=top;fillColor=#111C33;strokeColor=#A88BFF;strokeWidth=1.8;fontColor=#F1F5F9;fontFamily=Segoe UI;" vertex="1" parent="1">
+          <mxGeometry x="840" y="340" width="260" height="175" as="geometry" />
+        </mxCell>
+        <mxCell id="Scenario" value="&lt;div style=&quot;text-align:center;font-weight:700;padding:4px;border-bottom:1px solid #334155;color:#6DE5ED&quot;&gt;Scenario&lt;/div&gt;&lt;div style=&quot;text-align:left;padding:6px 8px;font-size:10.5px;line-height:1.4;border-bottom:1px solid #334155&quot;&gt;+ id: int [PK]&lt;br/&gt;+ project_id: int [FK]&lt;br/&gt;+ batch_id: str&lt;br/&gt;+ title: str&lt;br/&gt;+ complexity: float?&lt;br/&gt;+ risk: float?&lt;br/&gt;+ maintainability: float?&lt;br/&gt;+ confidence: float?&lt;/div&gt;" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=top;fillColor=#111C33;strokeColor=#A88BFF;strokeWidth=1.8;fontColor=#F1F5F9;fontFamily=Segoe UI;" vertex="1" parent="1">
+          <mxGeometry x="1180" y="340" width="260" height="175" as="geometry" />
+        </mxCell>
+        <mxCell id="Requirement" value="&lt;div style=&quot;text-align:center;font-weight:700;padding:4px;border-bottom:1px solid #334155;color:#6DE5ED&quot;&gt;Requirement&lt;/div&gt;&lt;div style=&quot;text-align:left;padding:6px 8px;font-size:10.5px;line-height:1.4;border-bottom:1px solid #334155&quot;&gt;+ id: int [PK]&lt;br/&gt;+ project_id: int [FK]&lt;br/&gt;+ key: str&lt;br/&gt;+ title: str&lt;br/&gt;+ description: str&lt;br/&gt;+ priority: str&lt;/div&gt;" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=top;fillColor=#111C33;strokeColor=#A88BFF;strokeWidth=1.8;fontColor=#F1F5F9;fontFamily=Segoe UI;" vertex="1" parent="1">
+          <mxGeometry x="40" y="620" width="250" height="155" as="geometry" />
+        </mxCell>
+        <mxCell id="TestCase" value="&lt;div style=&quot;text-align:center;font-weight:700;padding:4px;border-bottom:1px solid #334155;color:#6DE5ED&quot;&gt;TestCase&lt;/div&gt;&lt;div style=&quot;text-align:left;padding:6px 8px;font-size:10.5px;line-height:1.4;border-bottom:1px solid #334155&quot;&gt;+ id: int [PK]&lt;br/&gt;+ requirement_id: int [FK]&lt;br/&gt;+ title: str&lt;br/&gt;+ kind: str&lt;br/&gt;+ status: SuggestionStatus&lt;br/&gt;+ last_result: str?&lt;/div&gt;" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=top;fillColor=#111C33;strokeColor=#A88BFF;strokeWidth=1.8;fontColor=#F1F5F9;fontFamily=Segoe UI;" vertex="1" parent="1">
+          <mxGeometry x="40" y="815" width="250" height="125" as="geometry" />
+        </mxCell>
+        <mxCell id="TestPlan" value="&lt;div style=&quot;text-align:center;font-weight:700;padding:4px;border-bottom:1px solid #334155;color:#6DE5ED&quot;&gt;TestPlan&lt;/div&gt;&lt;div style=&quot;text-align:left;padding:6px 8px;font-size:10.5px;line-height:1.4;border-bottom:1px solid #334155&quot;&gt;+ id: int [PK]&lt;br/&gt;+ project_id: int [FK]&lt;br/&gt;+ analysis_id: int? [FK]&lt;br/&gt;+ title: str&lt;br/&gt;+ framework: str&lt;br/&gt;+ status: str&lt;br/&gt;+ last_run_id: int? [FK]&lt;/div&gt;" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=top;fillColor=#111C33;strokeColor=#A88BFF;strokeWidth=1.8;fontColor=#F1F5F9;fontFamily=Segoe UI;" vertex="1" parent="1">
+          <mxGeometry x="410" y="560" width="280" height="185" as="geometry" />
+        </mxCell>
+        <mxCell id="GeneratedTestCase" value="&lt;div style=&quot;text-align:center;font-weight:700;padding:4px;border-bottom:1px solid #334155;color:#6DE5ED&quot;&gt;GeneratedTestCase&lt;/div&gt;&lt;div style=&quot;text-align:left;padding:6px 8px;font-size:10.5px;line-height:1.4;border-bottom:1px solid #334155&quot;&gt;+ id: int [PK]&lt;br/&gt;+ plan_id: int [FK]&lt;br/&gt;+ project_id: int [FK]&lt;br/&gt;+ name: str&lt;br/&gt;+ target_file: str&lt;br/&gt;+ origin: str&lt;br/&gt;+ executable: bool&lt;br/&gt;+ review_status: str&lt;br/&gt;+ execution_status: str&lt;/div&gt;" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=top;fillColor=#111C33;strokeColor=#A88BFF;strokeWidth=1.8;fontColor=#F1F5F9;fontFamily=Segoe UI;" vertex="1" parent="1">
+          <mxGeometry x="840" y="560" width="270" height="195" as="geometry" />
+        </mxCell>
+        <mxCell id="TestRun" value="&lt;div style=&quot;text-align:center;font-weight:700;padding:4px;border-bottom:1px solid #334155;color:#6DE5ED&quot;&gt;TestRun&lt;/div&gt;&lt;div style=&quot;text-align:left;padding:6px 8px;font-size:10.5px;line-height:1.4;border-bottom:1px solid #334155&quot;&gt;+ id: int [PK]&lt;br/&gt;+ project_id: int [FK]&lt;br/&gt;+ status: TestStatus&lt;br/&gt;+ framework: str&lt;br/&gt;+ runner: str?&lt;br/&gt;+ exit_code: int?&lt;br/&gt;+ tests_total / passed / failed: int?&lt;br/&gt;+ source_commit: str?&lt;/div&gt;" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=top;fillColor=#111C33;strokeColor=#A88BFF;strokeWidth=1.8;fontColor=#F1F5F9;fontFamily=Segoe UI;" vertex="1" parent="1">
+          <mxGeometry x="410" y="780" width="290" height="160" as="geometry" />
+        </mxCell>
+        <mxCell id="c1" value="1 owns 0..*" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#6DE5ED;strokeWidth=1.8;fontColor=#E2E8F0;fontFamily=Segoe UI;fontSize=10.5;labelBackgroundColor=#0B1220;endArrow=open;startArrow=diamondThin;startFill=1;" edge="1" parent="1" source="User" target="Project">
+          <mxGeometry relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+        <mxCell id="c2" value="1 logs 0..*" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#6DE5ED;strokeWidth=1.8;fontColor=#E2E8F0;fontFamily=Segoe UI;fontSize=10.5;labelBackgroundColor=#0B1220;endArrow=open;startArrow=diamondThin;startFill=1;" edge="1" parent="1" source="User" target="AuditEvent">
+          <mxGeometry relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+        <mxCell id="c3" value="1 runs 0..*" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#6DE5ED;strokeWidth=1.8;fontColor=#E2E8F0;fontFamily=Segoe UI;fontSize=10.5;labelBackgroundColor=#0B1220;endArrow=open;startArrow=diamondThin;startFill=1;" edge="1" parent="1" source="Project" target="AnalysisJob">
+          <mxGeometry relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+        <mxCell id="c4" value="1 has 0..*" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#A88BFF;strokeWidth=1.8;fontColor=#E2E8F0;fontFamily=Segoe UI;fontSize=10.5;labelBackgroundColor=#0B1220;endArrow=open;startArrow=diamondThin;startFill=1;" edge="1" parent="1" source="Project" target="ImprovementSuggestion">
+          <mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="760" y="318" /><mxPoint x="1140" y="318" /></Array></mxGeometry>
+        </mxCell>
+        <mxCell id="c5" value="1 records 0..*" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#6DE5ED;strokeWidth=1.8;fontColor=#E2E8F0;fontFamily=Segoe UI;fontSize=10.5;labelBackgroundColor=#0B1220;endArrow=open;startArrow=diamondThin;startFill=1;" edge="1" parent="1" source="Project" target="AppliedFix">
+          <mxGeometry relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+        <mxCell id="c6" value="1 simulates 0..*" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#6DE5ED;strokeWidth=1.8;fontColor=#E2E8F0;fontFamily=Segoe UI;fontSize=10.5;labelBackgroundColor=#0B1220;endArrow=open;startArrow=diamondThin;startFill=1;" edge="1" parent="1" source="Project" target="Scenario">
+          <mxGeometry relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+        <mxCell id="c7" value="1 tracks 0..*" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#6DE5ED;strokeWidth=1.8;fontColor=#E2E8F0;fontFamily=Segoe UI;fontSize=10.5;labelBackgroundColor=#0B1220;endArrow=open;startArrow=diamondThin;startFill=1;" edge="1" parent="1" source="Project" target="Requirement">
+          <mxGeometry relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+        <mxCell id="c8" value="1 contains 0..*" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#6DE5ED;strokeWidth=1.8;fontColor=#E2E8F0;fontFamily=Segoe UI;fontSize=10.5;labelBackgroundColor=#0B1220;endArrow=open;startArrow=diamondThin;startFill=1;" edge="1" parent="1" source="Requirement" target="TestCase">
+          <mxGeometry relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+        <mxCell id="c9" value="1 plans 0..*" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#6DE5ED;strokeWidth=1.8;fontColor=#E2E8F0;fontFamily=Segoe UI;fontSize=10.5;labelBackgroundColor=#0B1220;endArrow=open;startArrow=diamondThin;startFill=1;" edge="1" parent="1" source="Project" target="TestPlan">
+          <mxGeometry relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+        <mxCell id="c10" value="1 includes 0..*" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#6DE5ED;strokeWidth=1.8;fontColor=#E2E8F0;fontFamily=Segoe UI;fontSize=10.5;labelBackgroundColor=#0B1220;endArrow=open;startArrow=diamondThin;startFill=1;" edge="1" parent="1" source="TestPlan" target="GeneratedTestCase">
+          <mxGeometry relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+        <mxCell id="c11" value="1 executes 0..*" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#6DE5ED;strokeWidth=1.8;fontColor=#E2E8F0;fontFamily=Segoe UI;fontSize=10.5;labelBackgroundColor=#0B1220;endArrow=open;startArrow=diamondThin;startFill=1;" edge="1" parent="1" source="Project" target="TestRun">
+          <mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="355" y="450" /><mxPoint x="355" y="860" /></Array></mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
