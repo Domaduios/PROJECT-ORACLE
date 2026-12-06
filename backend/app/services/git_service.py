@@ -9,6 +9,7 @@ No access tokens are used, so none can leak; private repos are not supported
 unless a GitHub App/OAuth integration is added (documented as future work).
 """
 import ipaddress
+import logging
 import os
 import re
 import shutil
@@ -18,9 +19,19 @@ from pathlib import Path
 from typing import Optional
 from urllib.parse import urlparse
 
+logger = logging.getLogger(__name__)
+
 ALLOWED_HOSTS = {"github.com", "gitlab.com", "bitbucket.org", "codeberg.org"}
 _BRANCH_RE = re.compile(r"^[A-Za-z0-9._/-]{1,100}$")
 _PATH_RE = re.compile(r"^/[A-Za-z0-9._-]+/[A-Za-z0-9._-]+(\.git)?/?$")
+_CREDENTIAL_RE = re.compile(r"(https?://)[^@\s/]+@")
+_TOKEN_RE = re.compile(r"\b(gh[pousr]_[A-Za-z0-9_]{10,}|github_pat_[A-Za-z0-9_]{10,}|glpat-[A-Za-z0-9_-]{10,}|Bearer\s+\S+)\b", re.IGNORECASE)
+
+
+def _redact_for_log(text: str) -> str:
+    """Strip URL userinfo and common access token patterns before server-side logging."""
+    cleaned = _CREDENTIAL_RE.sub(r"\1[REDACTED]@", text or "")
+    return _TOKEN_RE.sub("[REDACTED_TOKEN]", cleaned)
 
 
 class GitFetchError(ValueError):
@@ -81,7 +92,8 @@ def _download_archive(clean_url: str, dest: Path, branch: Optional[str], why: st
     from app.utils.archive import UnsafeArchiveError, safe_extract_zip
 
     if not clean_url.startswith("https://github.com/"):
-        raise GitFetchError(f"Clone failed: {why}")
+        logger.warning("Git clone failed for %s: %s", clean_url, _redact_for_log(why))
+        raise GitFetchError("Could not clone repository. Verify the URL, branch, and that the repository is public.")
 
     ref = branch or "HEAD"
     url = clean_url.removesuffix(".git") + f"/archive/{ref}.zip"
@@ -94,14 +106,14 @@ def _download_archive(clean_url: str, dest: Path, branch: Optional[str], why: st
     if shutil.which("curl"):
         try:
             res = subprocess.run(
-                ["curl", "-s", "-L", "-m", "45", "-o", str(tmp), url],
+                ["curl", "-s", "-f", "-L", "-m", "45", "-o", str(tmp), url],
                 capture_output=True,
                 timeout=50,
             )
             if res.returncode == 0 and tmp.exists() and tmp.stat().st_size > 500:
                 downloaded = True
-        except Exception:
-            pass
+        except Exception as exc:
+            logger.debug("curl archive fallback failed for %s: %s", clean_url, _redact_for_log(str(exc)))
 
     # Attempt 2: Fallback to httpx if curl failed or is unavailable
     if not downloaded:
@@ -110,7 +122,17 @@ def _download_archive(clean_url: str, dest: Path, branch: Optional[str], why: st
             size = 0
             with httpx.stream("GET", url, follow_redirects=True, timeout=45) as r:
                 if r.status_code != 200 or r.url.host not in ("github.com", "codeload.github.com"):
-                    raise GitFetchError(f"Repository not found or private (HTTP {r.status_code}). Git error: {why}")
+                    logger.warning(
+                        "GitHub archive fallback failed for %s (status=%s, git_why=%s)",
+                        clean_url,
+                        r.status_code,
+                        _redact_for_log(why),
+                    )
+                    if r.status_code in (401, 403, 404):
+                        raise GitFetchError(
+                            "Repository or branch not found, or repository is private (authentication required)."
+                        )
+                    raise GitFetchError(f"Could not download repository archive (HTTP {r.status_code}).")
                 with tmp.open("wb") as out:
                     for chunk in r.iter_bytes():
                         size += len(chunk)
@@ -119,7 +141,13 @@ def _download_archive(clean_url: str, dest: Path, branch: Optional[str], why: st
                         out.write(chunk)
             downloaded = True
         except httpx.HTTPError as e:
-            raise GitFetchError(f"Could not download repository: {e.__class__.__name__}. Git error: {why}") from None
+            logger.warning(
+                "HTTP error downloading archive for %s: %s (git_why=%s)",
+                clean_url,
+                _redact_for_log(str(e)),
+                _redact_for_log(why),
+            )
+            raise GitFetchError("Could not reach repository host. Please verify the URL and try again.") from None
 
     try:
         commit = None
@@ -134,6 +162,9 @@ def _download_archive(clean_url: str, dest: Path, branch: Optional[str], why: st
             safe_extract_zip(tmp, dest)
         except UnsafeArchiveError as e:
             raise GitFetchError(f"Rejected archive: {e}") from None
+        except zipfile.BadZipFile:
+            logger.warning("Downloaded archive for %s was not a valid ZIP (git_why=%s)", clean_url, _redact_for_log(why))
+            raise GitFetchError("Repository or branch not found, or repository is private (authentication required).") from None
 
         return {"url": clean_url, "branch": branch, "commit": commit}
     finally:

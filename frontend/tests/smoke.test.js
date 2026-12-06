@@ -32,3 +32,45 @@ test('static server serves the app shell and deep client routes', async (t) => {
   assert.equal(serverSource.status, 404);
   assert.equal(packageMetadata.status, 404);
 });
+
+test('api client supports authenticated blob download and timeout options', async () => {
+  const fs = await import('node:fs');
+  const apiCode = fs.readFileSync(new URL('../api.js', import.meta.url), 'utf8');
+  assert.match(apiCode, /export async function downloadBlob/);
+  assert.match(apiCode, /Authorization/);
+  assert.match(apiCode, /AbortController/);
+
+  const appCode = fs.readFileSync(new URL('../app.js', import.meta.url), 'utf8');
+  assert.match(appCode, /data-source-mode/);
+  assert.match(appCode, /cancelFixJob/);
+  assert.match(appCode, /downloadProject/);
+  assert.match(appCode, /renderSvgBars/);
+  assert.match(appCode, /_resetProjectViewState/);
+  assert.match(appCode, /Baseline recorded/);
+  assert.match(appCode, /retry-diagnostics/);
+  assert.match(appCode, /repair-sandbox/);
+  assert.match(appCode, /\/system\/sandbox\/diagnostics/);
+  assert.match(appCode, /\/system\/sandbox\/repair/);
+  assert.match(appCode, /site-header/);
+  assert.match(appCode, /header-hidden/);
+  assert.match(appCode, /_initHeaderScroll/);
+  assert.match(appCode, /How Test Execution Works/);
+  assert.match(appCode, /Supabase PostgreSQL/);
+  assert.match(appCode, /Framework not detected/);
+  assert.match(appCode, /generateTestPlan/);
+  assert.match(appCode, /updateCaseDecision/);
+  assert.match(appCode, /updateImprovementStatus/);
+  assert.match(appCode, /\/improvements/);
+  assert.match(appCode, /\/test-plans\/generate/);
+  assert.match(appCode, /Change Source/);
+  assert.match(appCode, /Connect &amp; Import/);
+  assert.match(appCode, /Don't have a GitHub URL\? Upload ZIP instead\./);
+  assert.doesNotMatch(appCode, /create-demo/);
+  assert.doesNotMatch(appCode, /\/demo\/project/);
+  assert.doesNotMatch(appCode, /gpt-4o-mini/);
+  assert.doesNotMatch(appCode, /gemini-3\.8-flash/);
+
+  const cssCode = fs.readFileSync(new URL('../styles.css', import.meta.url), 'utf8');
+  assert.match(cssCode, /scrollbar-width:\s*none/);
+  assert.match(cssCode, /\.site-header\.header-hidden/);
+});

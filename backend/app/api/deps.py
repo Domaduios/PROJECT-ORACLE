@@ -38,6 +38,15 @@ def get_current_active_user(current_user: User = Depends(get_current_user)) -> U
     return current_user
 
 
+def require_superuser(current_user: User = Depends(get_current_active_user)) -> User:
+    if not current_user.is_superuser:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Administrator privileges required for sandbox repair",
+        )
+    return current_user
+
+
 def get_owned_project(project_id: int, user: User, db: Session) -> Project:
     """Return the project only if `user` owns it.
 

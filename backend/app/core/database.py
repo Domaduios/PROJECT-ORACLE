@@ -25,6 +25,8 @@ else:
     engine_kwargs["pool_recycle"] = 300
     engine_kwargs["pool_size"] = 10
     engine_kwargs["max_overflow"] = 20
+    if "sslmode=" not in db_url and ("supabase" in db_url.lower() or settings.is_production):
+        engine_kwargs["connect_args"] = {"sslmode": "require"}
 
 engine = create_engine(
     db_url,

@@ -1,16 +1,18 @@
 """
-AI-backed features with Local AI engine and demo fallbacks.
+AI-backed features with Local AI engine.
 
 Every result carries a `source` ("openai:<model>", "anthropic:<model>",
-"local-ai:ml-engine-v1", or "demo"). Demo results are template-based and
-explicitly labelled. Local AI uses ML/DL/OR algorithms for intelligent
+or "local-ai:ml-engine-v1"). Local AI uses ML/DL/OR algorithms for intelligent
 offline analysis.
 """
 from __future__ import annotations
 
 import json
+import logging
 import re
 from typing import Optional
+
+logger = logging.getLogger("oracle.ai.features")
 
 from app.services.ai.providers import (
     AIError, BaseProvider, FindingExplanation, ScenarioOut, ScenarioSet, TestSuggestionSet,
@@ -93,8 +95,6 @@ def generate_scenarios(provider: BaseProvider, change: str, graph: Optional[dict
     files = candidate_files(graph, change)
     if isinstance(provider, LocalAIProvider):
         return local_generate_scenarios(change, graph, files), files
-    if provider.is_demo:
-        return _demo_scenarios(change, files, graph), files
     prompt = f"""A developer proposes this change:
 {wrap_untrusted("change_request", change)}
 
@@ -115,53 +115,11 @@ JSON schema: {json.dumps(ScenarioSet.model_json_schema())}"""
     return result, files
 
 
-def _demo_scenarios(change: str, files: list[dict], graph: Optional[dict]) -> ScenarioSet:
-    paths = [f["path"] for f in files]
-    nodes = {n["id"]: n for n in (graph or {}).get("nodes", [])}
-    max_fan_in = max([nodes.get(p, {}).get("fan_in", 0) for p in paths] or [0])
-    n_files = len(paths)
-    spread = min(n_files, 10)
-    no_ctx = "No files matched the change keywords, so impact is unknown." if not paths else ""
-    reason = (f"DEMO heuristic: based only on {n_files} keyword-matched/importing files "
-              f"(max fan-in {max_fan_in}). Not an AI prediction. {no_ctx}").strip()
-    base_conf = 0.35 if paths else 0.2
-    short = change.strip().split("\n")[0][:80]
-
-    def sc(title, approach, cx, rk, mt, perf, lo, hi, pros, cons, assumptions, tests, conf):
-        return ScenarioOut(title=title, approach=approach, complexity=min(10, cx), risk=min(10, rk), maintainability=min(10, mt),
-                           performance_impact=perf, effort_hours_low=lo, effort_hours_high=hi, pros=pros, cons=cons,
-                           assumptions=assumptions, affected_files=paths[: 3 if "Minimal" in title else 10], test_impact=tests,
-                           confidence=conf, confidence_reason=reason)
-
-    return ScenarioSet(scenarios=[
-        sc("Minimal targeted patch",
-           f"Implement '{short}' with the smallest possible edit in the most directly related file(s), keeping existing interfaces unchanged.",
-           2 + spread * 0.3, 2 + max_fan_in * 0.5, 5, "Negligible expected change; verify with existing tests.",
-           1, 4, ["Fast to deliver", "Small review surface"], ["May add special cases", "Can accumulate technical debt"],
-           ["Existing interfaces are adequate", "Existing tests cover the touched paths"],
-           ["Re-run tests for the touched module", "Add one regression test for the new behaviour"], base_conf + 0.1),
-        sc("Refactor then extend",
-           f"First extract the logic touched by '{short}' behind a clear function/module boundary, then implement the change there.",
-           4 + spread * 0.4, 3 + max_fan_in * 0.4, 8, "Neutral to slightly positive if duplication is removed.",
-           4, 12, ["Cleaner design", "Easier future changes"], ["Larger diff", "Refactor may change behaviour subtly"],
-           ["Team accepts a larger review", "Refactor can be done without API changes"],
-           ["Characterisation tests before refactor", "Update tests for moved code"], base_conf),
-        sc("New abstraction / configurable strategy",
-           f"Introduce a new component (e.g. strategy, service or plugin point) so '{short}' is configurable rather than hard-coded.",
-           6 + spread * 0.4, 4 + max_fan_in * 0.5, 7, "Small overhead from indirection; usually not measurable.",
-           8, 24, ["Flexible for future variants", "Isolates new behaviour"], ["Over-engineering risk", "More concepts to learn"],
-           ["Further variants of this change are expected"],
-           ["Unit tests per strategy", "Integration test for wiring/config"], base_conf - 0.05),
-    ])
-
-
 # ------------------------------------------------------------- test suggestions
 
 def suggest_tests(provider: BaseProvider, title: str, description: str, criteria: Optional[str]) -> TestSuggestionSet:
     if isinstance(provider, LocalAIProvider):
         return local_suggest_tests(title, description, criteria)
-    if provider.is_demo:
-        return _demo_tests(title, criteria)
     req_text = "Title: " + title + "\nDescription: " + description + "\nAcceptance criteria: " + (criteria or "(none)")
     prompt = f"""Propose test cases for this requirement. Include positive, negative, boundary and (if relevant) security cases.
 {wrap_untrusted("requirement", req_text)}
@@ -169,31 +127,11 @@ These are suggestions for human review. JSON schema: {json.dumps(TestSuggestionS
     return run_structured(provider, prompt, TestSuggestionSet)
 
 
-def _demo_tests(title: str, criteria: Optional[str]) -> TestSuggestionSet:
-    crit = [c.strip(" -*\t") for c in (criteria or "").splitlines() if c.strip(" -*\t")]
-    tests = []
-    for c in crit[:4]:
-        tests.append({"title": f"[DEMO] Verify: {c[:150]}", "kind": "positive",
-                      "steps": f"Set up valid preconditions, perform the action described, observe result.\nCriterion: {c}",
-                      "expected_result": f"Behaviour matches: {c[:300]}"})
-    tests += [
-        {"title": f"[DEMO] {title[:150]} — invalid input rejected", "kind": "negative",
-         "steps": "Submit missing/malformed/wrong-type input for each field.", "expected_result": "Clear validation error; no state change."},
-        {"title": f"[DEMO] {title[:150]} — boundary values", "kind": "boundary",
-         "steps": "Test minimum, maximum, zero/empty and just-outside-range values.", "expected_result": "In-range accepted, out-of-range rejected."},
-        {"title": f"[DEMO] {title[:150]} — unauthorised access", "kind": "security",
-         "steps": "Attempt the action unauthenticated and as a different user.", "expected_result": "401/404 returned; no data leaked."},
-    ]
-    return TestSuggestionSet.model_validate({"tests": tests})
-
-
 # ----------------------------------------------------------- finding summaries
 
 def explain_findings(provider: BaseProvider, findings: list[dict], metrics: dict) -> FindingExplanation:
-    if isinstance(provider, LocalAIProvider):
+    if isinstance(provider, LocalAIProvider) or not findings:
         return local_explain_findings(findings, metrics)
-    if provider.is_demo or not findings:
-        return _demo_summary(findings, metrics)
     compact = [{k: f.get(k) for k in ("rule_id", "severity", "title", "file_path", "line_start", "category")} for f in findings[:60]]
     prompt = f"""Static analysis produced these findings (facts; do not add new findings or line numbers):
 {wrap_untrusted("findings", json.dumps(compact))}
@@ -205,24 +143,161 @@ Write a short prioritised summary for the developer. JSON schema: {json.dumps(Fi
         return local_explain_findings(findings, metrics)
 
 
-def _demo_summary(findings: list[dict], metrics: dict) -> FindingExplanation:
-    sev = metrics.get("findings_by_severity", {})
-    parts = [f"{v} {k}" for k, v in sev.items() if v]
-    summary = (f"[DEMO summary, generated from rule counts — not AI] Analyzed {metrics.get('files_analyzed', 0)} files "
-               f"({metrics.get('total_lines', 0)} lines). Findings: {', '.join(parts) or 'none'}.")
-    prios = [f"{f['severity'].upper()}: {f['title']} in {f['file_path']}" + (f":{f['line_start']}" if f.get("line_start") else "")
-             for f in findings if f["severity"] in ("critical", "high")][:6]
-    return FindingExplanation(summary=summary, top_priorities=prios)
+# ----------------------------------------------------------- auto-fix & safety
+
+_JS_FUNC_RE = re.compile(
+    r"^\s*(?:export\s+(?:default\s+)?)?(?:async\s+)?(?:function\s+([A-Za-z_$][\w$]*)|class\s+([A-Za-z_$][\w$]*)|(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*(?:async\s*)?(?:\([^)]*\)|[A-Za-z_$][\w$]*)\s*=>|(?:window\.)?([A-Za-z_$][\w$]*)\s*=\s*function\b)",
+    re.M,
+)
 
 
-# ----------------------------------------------------------- auto-fix
+def _extract_symbols(content: str, file_path: str = "") -> set[str]:
+    """Extract function, class, and top-level handler names to detect accidental deletions."""
+    symbols: set[str] = set()
+    if file_path.endswith(".py"):
+        import ast
+        try:
+            tree = ast.parse(content)
+            for node in ast.walk(tree):
+                if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+                    symbols.add(node.name)
+            return symbols
+        except SyntaxError:
+            pass
+        for m in re.finditer(r"^\s*(?:async\s+)?(?:def|class)\s+([A-Za-z_]\w*)", content, re.M):
+            symbols.add(m.group(1))
+        return symbols
+
+    for m in _JS_FUNC_RE.finditer(content):
+        for g in m.groups():
+            if g:
+                symbols.add(g)
+    return symbols
+
+
+def validate_patch(original: str, fixed: str, file_path: str = "", finding: Optional[dict] = None) -> dict:
+    """Validate a proposed patch against the original file to block destructive deletions."""
+    import difflib
+
+    orig_lines = original.splitlines()
+    fixed_lines = fixed.splitlines()
+    sm = difflib.SequenceMatcher(None, orig_lines, fixed_lines)
+
+    lines_added = 0
+    lines_deleted = 0
+    changed_lines: list[int] = []
+    for tag, i1, i2, j1, j2 in sm.get_opcodes():
+        if tag == "replace":
+            lines_deleted += i2 - i1
+            lines_added += j2 - j1
+            changed_lines.extend(range(i1 + 1, i2 + 1))
+        elif tag == "delete":
+            lines_deleted += i2 - i1
+            changed_lines.extend(range(i1 + 1, i2 + 1))
+        elif tag == "insert":
+            lines_added += j2 - j1
+            changed_lines.append(i1 + 1)
+
+    orig_syms = _extract_symbols(original, file_path)
+    fixed_syms = _extract_symbols(fixed, file_path)
+    removed_symbols = sorted(orig_syms - fixed_syms)
+
+    warnings: list[str] = []
+    blocked = False
+
+    n_orig = len(orig_lines)
+    if not fixed or not fixed.strip():
+        blocked = True
+        warnings.append("Patch produced empty file content.")
+
+    if len(original) > 500 and len(fixed.strip()) < len(original.strip()) * 0.45:
+        blocked = True
+        warnings.append(
+            f"Patch shrinks file from {len(original)} to {len(fixed)} chars (>55% loss)."
+        )
+
+    if n_orig > 40 and lines_deleted > max(35, int(n_orig * 0.25)):
+        blocked = True
+        warnings.append(
+            f"Destructive deletion detected: {lines_deleted} of {n_orig} lines removed."
+        )
+
+    if removed_symbols and (len(removed_symbols) >= 2 or lines_deleted > 15):
+        blocked = True
+        preview = ", ".join(removed_symbols[:8])
+        more = f" (+{len(removed_symbols) - 8} more)" if len(removed_symbols) > 8 else ""
+        warnings.append(f"Patch removes existing functions/symbols: {preview}{more}.")
+
+    if file_path.endswith(".py"):
+        import ast
+        try:
+            ast.parse(fixed)
+        except SyntaxError as e:
+            blocked = True
+            warnings.append(f"Python syntax error on line {e.lineno}: {e.msg}")
+
+    return {
+        "safe": not blocked and not warnings,
+        "blocked": blocked,
+        "lines_added": lines_added,
+        "lines_deleted": lines_deleted,
+        "original_lines": n_orig,
+        "fixed_lines": len(fixed_lines),
+        "removed_symbols": removed_symbols,
+        "changed_lines": changed_lines[:50],
+        "warnings": warnings,
+    }
+
+
+def _apply_localized_edits(original: str, edits: list[dict]) -> str:
+    """Apply localized 1-based line-range edits onto the original file without touching other lines."""
+    lines = original.splitlines(keepends=True)
+    if not lines:
+        raise ValueError("Original file is empty")
+    line_ending = "\r\n" if "\r\n" in original else "\n"
+    n = len(lines)
+
+    # Sort descending so earlier line indices stay valid while splicing
+    normalized: list[tuple[int, int, str]] = []
+    for ed in edits:
+        s = int(ed.get("start_line", 0))
+        e = int(ed.get("end_line", s))
+        rep = str(ed.get("replacement", ""))
+        if s < 1 or e < s or s > n + 1:
+            raise ValueError(f"Invalid edit line range {s}-{e} (file has {n} lines)")
+        e = min(e, n)
+        normalized.append((s, e, rep))
+
+    normalized.sort(key=lambda x: x[0], reverse=True)
+    # Check for overlapping edits
+    for idx in range(len(normalized) - 1):
+        if normalized[idx][0] <= normalized[idx + 1][1]:
+            raise ValueError("Overlapping edit ranges in AI response")
+
+    for s, e, rep in normalized:
+        rep_lines = rep.splitlines(keepends=True)
+        if rep and not rep.endswith(("\n", "\r")):
+            rep_lines[-1] = rep_lines[-1] + line_ending
+        lines[s - 1 : e] = rep_lines
+
+    return "".join(lines)
+
+
+def _numbered_window(lines: list[str], start: int, end: int) -> str:
+    start = max(1, start)
+    end = min(len(lines), end)
+    return "\n".join(f"{i}: {lines[i - 1]}" for i in range(start, end + 1))
+
 
 def generate_fix(provider: BaseProvider, finding: dict, file_content: str, project_context: str = "") -> dict:
-    """Generate a fix for a finding using AI."""
+    """Generate a minimal, localized fix for a finding and validate it against the original file."""
     if isinstance(provider, LocalAIProvider):
         return local_generate_fix(finding, file_content)
-    if provider.is_demo:
-        return _demo_fix(finding, file_content)
+
+    lines = file_content.splitlines()
+    total_lines = len(lines)
+    target_line = int(finding.get("line_start") or 1)
+    file_path = finding.get("file_path") or ""
 
     finding_compact = {
         "rule_id": finding.get("rule_id"),
@@ -230,80 +305,79 @@ def generate_fix(provider: BaseProvider, finding: dict, file_content: str, proje
         "title": finding.get("title"),
         "explanation": finding.get("explanation"),
         "evidence": finding.get("evidence"),
-        "file_path": finding.get("file_path"),
-        "line_start": finding.get("line_start"),
+        "file_path": file_path,
+        "line_start": target_line,
         "line_end": finding.get("line_end"),
         "category": finding.get("category"),
     }
 
-    prompt = f"""You are a code reviewer helping fix a static analysis finding.
+    win_start = max(1, target_line - 65)
+    win_end = min(total_lines, target_line + 65)
+    header_snippet = _numbered_window(lines, 1, min(30, win_start - 1)) if win_start > 1 else ""
+    target_snippet = _numbered_window(lines, win_start, win_end)
+
+    prompt = f"""You are a senior security engineer creating a MINIMAL, LOCALIZED patch for a single static-analysis finding.
 
 Finding:
 {wrap_untrusted("finding", json.dumps(finding_compact, indent=2))}
 
-Current file content:
-{wrap_untrusted("file_content", file_content[:15000])}
+File: {file_path} (total {total_lines} lines)
+{f"Top of file (lines 1-{min(30, win_start - 1)}):{chr(10)}{wrap_untrusted('file_header', header_snippet)}{chr(10)}" if header_snippet else ""}
+Target region (lines {win_start}-{win_end}):
+{wrap_untrusted("target_region", target_snippet)}
 
 {f"Project context: {project_context}" if project_context else ""}
 
-Generate a complete fixed version of the file that resolves this finding.
-Rules:
-1. Keep all existing functionality intact
-2. Only fix the specific issue mentioned
-3. Maintain code style and formatting
-4. Add comments explaining the fix if it's not obvious
-5. Return the COMPLETE file content, not just a diff
+CRITICAL RULES:
+1. Do NOT rewrite or return the whole file. Return ONLY minimal localized line-range edits.
+2. Keep all unrelated functions, classes, and UI features completely untouched.
+3. Each edit specifies 1-based inclusive "start_line" and "end_line" from the numbered lines above, and "replacement" containing the exact replacement code for those lines.
+4. If you need to add a small helper function (e.g. escapeHtml), place it in a 1-line edit near line 1 or right before the target function without deleting anything.
 
-Return a JSON object with:
-- "fixed_content": the complete fixed file content
-- "explanation": brief explanation of what was changed and why
-- "confidence": float 0-1 indicating confidence in the fix"""
+Return a single JSON object:
+{{
+  "edits": [
+    {{ "start_line": {target_line}, "end_line": {target_line}, "replacement": "..." }}
+  ],
+  "explanation": "Brief explanation of the localized fix",
+  "confidence": 0.9
+}}"""
 
     try:
-        response = provider.complete(prompt, max_tokens=12000)
+        response = provider.complete(prompt, max_tokens=4096)
         result = _extract_json(response)
-        fixed_content = result.get("fixed_content", "")
-        if not fixed_content or len(fixed_content.strip()) < 10:
-            raise ValueError("Invalid fixed_content returned")
+
+        if isinstance(result.get("edits"), list) and result["edits"]:
+            fixed_content = _apply_localized_edits(file_content, result["edits"])
+        elif isinstance(result.get("fixed_content"), str) and result["fixed_content"].strip():
+            fixed_content = result["fixed_content"]
+        else:
+            raise ValueError("AI response did not include valid edits or fixed_content")
+
+        validation = validate_patch(file_content, fixed_content, file_path, finding)
+        if validation["blocked"]:
+            raise ValueError("Destructive patch blocked: " + "; ".join(validation["warnings"]))
+
         return {
             "fixed_content": fixed_content,
-            "explanation": result.get("explanation", "AI generated a fix"),
-            "confidence": float(result.get("confidence", 0.7)),
-            "source": provider.source_label
+            "explanation": result.get("explanation", "AI generated a localized fix"),
+            "confidence": float(result.get("confidence", 0.8)),
+            "source": provider.source_label,
+            "safety": validation,
         }
     except Exception as e:
-        # Fall back to Local AI Engine fix synthesizer so the user never gets an error
-        logger.warning(f"Cloud AI fix generation failed: {e}. Falling back to Local AI Engine.")
+        logger.warning(f"Cloud AI fix generation failed or blocked: {e}. Falling back to Local AI Engine.")
         local_fix = local_generate_fix(finding, file_content)
-        local_fix["explanation"] = f"{local_fix.get('explanation', '')} [Generated via Local AI Engine]"
+        local_val = validate_patch(file_content, local_fix.get("fixed_content", ""), file_path, finding)
+        local_fix["safety"] = local_val
+        local_fix["explanation"] = f"{local_fix.get('explanation', '')} [Safe fallback via Local AI Engine]"
         return local_fix
-
-
-def _demo_fix(finding: dict, file_content: str) -> dict:
-    """Demo fallback that adds a comment suggesting what to fix."""
-    lines = file_content.splitlines(keepends=True)
-    line_num = finding.get("line_start", 1)
-
-    if 0 < line_num <= len(lines):
-        # Insert a comment before the problematic line
-        comment_prefix = "// " if any(ext in finding.get("file_path", "") for ext in [".js", ".ts", ".java", ".c", ".cpp"]) else "# "
-        comment = f"{comment_prefix}TODO: Fix {finding.get('rule_id', 'issue')}: {finding.get('title', 'See analysis')}\n"
-        lines.insert(line_num - 1, comment)
-
-    return {
-        "fixed_content": "".join(lines),
-        "explanation": f"[DEMO] Added a TODO comment at line {line_num}. In real mode, AI would generate an actual fix.",
-        "confidence": 0.3,
-        "source": "demo"
-    }
 
 
 def generate_improvements(provider: BaseProvider, findings: list[dict], metrics: dict, graph: Optional[dict]) -> dict:
     """Generate AI-powered improvement suggestions for the entire project."""
     if isinstance(provider, LocalAIProvider):
         return local_generate_improvements(findings, metrics, graph)
-    if provider.is_demo:
-        return _demo_improvements(findings, metrics)
 
     # Prepare concise findings summary
     compact_findings = [{k: f.get(k) for k in ("rule_id", "severity", "title", "file_path", "category")}
@@ -385,117 +459,9 @@ Focus on actionable, prioritized recommendations. Be specific about files and li
             "source": provider.source_label
         }
     except (json.JSONDecodeError, ValueError, KeyError, TypeError):
-        out = _demo_improvements(findings, metrics)
-        out["ai_error"] = "The AI reply could not be parsed. Showing rule-based suggestions instead."
+        out = local_generate_improvements(findings, metrics, graph)
+        out["ai_error"] = "The AI reply could not be parsed. Showing Local AI suggestions instead."
         return out
-
-
-def _demo_improvements(findings: list[dict], metrics: dict) -> dict:
-    """Demo fallback for improvement suggestions."""
-    sev = metrics.get("findings_by_severity", {})
-    critical = sev.get("critical", 0)
-    high = sev.get("high", 0)
-    total_issues = sum(sev.values())
-
-    # Calculate simple health score
-    files = metrics.get("files_analyzed", 1)
-    issues_per_file = total_issues / files if files > 0 else 0
-    health_score = max(0, min(100, 100 - (issues_per_file * 10)))
-
-    recommendations = []
-
-    # Security recommendations
-    sec_findings = [f for f in findings if f.get("category") == "security"]
-    if sec_findings:
-        for f in sec_findings[:3]:
-            recommendations.append({
-                "category": "security",
-                "priority": f.get("severity", "high"),
-                "title": f"Fix security issue: {f.get('title', 'Security vulnerability')}",
-                "issue": f"Security vulnerability found in {f.get('file_path', 'file')}",
-                "impact": "Potential security breach, data leak, or unauthorized access",
-                "recommendation": f.get("recommendation", "Review and fix the security issue"),
-                "effort": "medium" if f.get("severity") == "critical" else "low",
-                "affected_files": [f.get("file_path", "unknown")],
-                "estimated_hours": 2 if f.get("severity") == "critical" else 1
-            })
-
-    # Code quality recommendations
-    if high > 0:
-        recommendations.append({
-            "category": "quality",
-            "priority": "high",
-            "title": f"Address {high} high-severity code quality issues",
-            "issue": "Multiple code quality issues detected that affect maintainability",
-            "impact": "Technical debt accumulation, harder to maintain and extend code",
-            "recommendation": "Review high-severity findings and refactor problematic code sections. Start with most-imported files.",
-            "effort": "high",
-            "affected_files": [f.get("file_path", "") for f in findings if f.get("severity") == "high"][:5],
-            "estimated_hours": high * 0.5
-        })
-
-    # Architecture recommendations
-    if metrics.get("graph_edges", 0) > 100:
-        recommendations.append({
-            "category": "architecture",
-            "priority": "medium",
-            "title": "Consider modularization for better maintainability",
-            "issue": f"Project has {metrics.get('graph_nodes', 0)} files with {metrics.get('graph_edges', 0)} dependencies",
-            "impact": "Complex dependency graph makes changes risky and testing difficult",
-            "recommendation": "Identify and extract core modules. Consider implementing dependency injection for better testability.",
-            "effort": "high",
-            "affected_files": [],
-            "estimated_hours": 20
-        })
-
-    # Testing recommendations
-    recommendations.append({
-        "category": "testing",
-        "priority": "medium",
-        "title": "Increase test coverage for critical paths",
-        "issue": "No test coverage metrics available",
-        "impact": "Risk of regression bugs, harder to refactor with confidence",
-        "recommendation": "Add unit tests for high fan-in modules and critical business logic. Aim for 70%+ coverage.",
-        "effort": "high",
-        "affected_files": [],
-        "estimated_hours": 40
-    })
-
-    quick_wins = [
-        {
-            "title": "Fix low-severity linting issues",
-            "description": "Address low-priority findings that can be fixed automatically",
-            "effort_hours": 2
-        },
-        {
-            "title": "Add code documentation",
-            "description": "Document public APIs and complex functions",
-            "effort_hours": 4
-        },
-        {
-            "title": "Setup CI/CD pipeline",
-            "description": "Automate testing and deployment",
-            "effort_hours": 8
-        }
-    ]
-
-    long_term_goals = [
-        "Achieve 80%+ test coverage",
-        "Reduce technical debt by 50%",
-        "Implement comprehensive logging and monitoring",
-        "Establish code review process",
-        "Create architecture documentation"
-    ]
-
-    return {
-        "overall_health_score": health_score,
-        "critical_issues_count": critical,
-        "recommendations": recommendations,
-        "quick_wins": quick_wins,
-        "long_term_goals": long_term_goals,
-        "confidence": 0.35,
-        "source": "demo"
-    }
 
 
 __all__ = ["AIError", "generate_scenarios", "suggest_tests", "explain_findings", "candidate_files", "generate_fix", "generate_improvements"]

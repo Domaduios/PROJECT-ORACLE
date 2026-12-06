@@ -4,9 +4,10 @@ from pathlib import Path
 import pytest
 
 from app.core.security import redact_sensitive_data
-from app.services.ai.features import _demo_scenarios, candidate_files, suggest_tests
+from app.services.ai.features import candidate_files, generate_scenarios, suggest_tests
+from app.services.ai.local_engine import LocalAIProvider
 from app.services.ai.providers import (
-    AIError, DemoProvider, ScenarioSet, parse_json_output, wrap_untrusted,
+    AIError, ScenarioSet, parse_json_output, wrap_untrusted,
 )
 from app.services.analyzer import analyze_repository, impact_set
 from app.services.git_service import GitFetchError, validate_repo_url
@@ -166,17 +167,15 @@ def test_parse_json_schema_enforced():
         parse_json_output(bad, ScenarioSet)
 
 
-def test_demo_scenarios_are_labelled_and_three():
+def test_local_scenarios_are_three():
     g = analyze_repository(SAMPLE)["graph"]
-    files = candidate_files(g, "change pricing discount")
-    s = _demo_scenarios("change pricing discount", files, g)
+    s, _ = generate_scenarios(LocalAIProvider(), "change pricing discount", g)
     assert len(s.scenarios) == 3
-    assert all("DEMO" in x.confidence_reason for x in s.scenarios)
-    assert all(x.confidence < 0.6 for x in s.scenarios)
+    assert all(0.0 < x.confidence <= 1.0 for x in s.scenarios)
 
 
-def test_demo_tests_include_security_case():
-    t = suggest_tests(DemoProvider(), "Login", "users log in", "valid creds succeed")
+def test_local_tests_include_security_case():
+    t = suggest_tests(LocalAIProvider(), "Login", "users log in", "valid creds succeed")
     kinds = {x.kind for x in t.tests}
     assert {"positive", "negative", "boundary", "security"} <= kinds
 
@@ -286,3 +285,226 @@ def test_detect_frameworks_ignores_package_scripts(tmp_path):
     det = sandbox.detect_frameworks(tmp_path)
     assert det[0]["command"] == "node --test"
     assert "curl" not in str(det)
+
+
+def test_web_and_crossfile_graph_extraction(tmp_path):
+    from app.services import analyzer
+    (tmp_path / "assets" / "js").mkdir(parents=True)
+    (tmp_path / "assets" / "css").mkdir(parents=True)
+    (tmp_path / "api").mkdir(parents=True)
+    (tmp_path / "includes").mkdir(parents=True)
+
+    (tmp_path / "index.php").write_text(
+        '<link rel="stylesheet" href="assets/css/style.css">\n'
+        '<script src="assets/js/charts.js"></script>\n'
+        '<script src="assets/js/app.js"></script>\n',
+        encoding="utf-8",
+    )
+    (tmp_path / "assets" / "css" / "style.css").write_text("body { margin: 0; }\n", encoding="utf-8")
+    (tmp_path / "assets" / "js" / "charts.js").write_text("function renderMetricCharts() { return 1; }\n", encoding="utf-8")
+    (tmp_path / "assets" / "js" / "app.js").write_text(
+        "async function load() { await fetch('api/schedule.php'); renderMetricCharts(); }\n",
+        encoding="utf-8",
+    )
+    (tmp_path / "api" / "schedule.php").write_text("<?php require_once '../includes/datasets.php'; ?>\n", encoding="utf-8")
+    (tmp_path / "includes" / "datasets.php").write_text("<?php $data = []; ?>\n", encoding="utf-8")
+
+    res = analyzer.analyze_repository(tmp_path)
+    edges = {(e["source"], e["target"], e.get("rel")) for e in res["graph"]["edges"]}
+    assert ("index.php", "assets/css/style.css", "style") in edges
+    assert ("index.php", "assets/js/charts.js", "script") in edges
+    assert ("index.php", "assets/js/app.js", "script") in edges
+    assert ("assets/js/app.js", "api/schedule.php", "api") in edges
+    assert ("assets/js/app.js", "assets/js/charts.js", "calls") in edges
+    assert ("api/schedule.php", "includes/datasets.php", "include") in edges
+
+
+def test_diagnostics_reports_missing_docker_cli_and_engine(tmp_path, monkeypatch):
+    import subprocess
+    from app.core.config import settings
+
+    monkeypatch.setattr(settings, "SANDBOX_ENABLED", False)
+    monkeypatch.setattr(sandbox, "BACKEND_ENV_FILE", tmp_path / ".env")
+    monkeypatch.setattr(sandbox.shutil, "which", lambda _cmd: None)
+    d1 = sandbox.run_diagnostics()
+    checks1 = {c["key"]: c for c in d1["checks"]}
+    assert d1["operational"] is False and d1["can_repair"] is False
+    assert checks1["docker_cli"]["code"] == "DOCKER_CLI_MISSING"
+    assert checks1["docker_engine"]["code"] == "DOCKER_ENGINE_UNAVAILABLE"
+    assert checks1["sandbox_enabled"]["code"] == "SANDBOX_DISABLED"
+
+    monkeypatch.setattr(sandbox.shutil, "which", lambda _cmd: "/usr/bin/docker")
+    monkeypatch.setattr(
+        sandbox.subprocess, "run",
+        lambda argv, **k: subprocess.CompletedProcess(argv, 1, "", "Cannot connect to Docker daemon"),
+    )
+    d2 = sandbox.run_diagnostics()
+    checks2 = {c["key"]: c for c in d2["checks"]}
+    assert d2["operational"] is False and d2["can_repair"] is False
+    assert checks2["docker_cli"]["status"] == "ok"
+    assert checks2["docker_engine"]["code"] == "DOCKER_ENGINE_UNAVAILABLE"
+
+
+def test_diagnostics_python_and_node_image_states(tmp_path, monkeypatch):
+    import subprocess
+    from app.core.config import settings
+
+    monkeypatch.setattr(settings, "SANDBOX_ENABLED", True)
+    monkeypatch.setattr(sandbox, "BACKEND_ENV_FILE", tmp_path / ".env")
+    monkeypatch.setattr(sandbox.shutil, "which", lambda _cmd: "/usr/bin/docker")
+
+    def fake_run(argv, **k):
+        if argv[:2] == ["docker", "info"]:
+            return subprocess.CompletedProcess(argv, 0, "29.8.0\n", "")
+        if argv[:3] == ["docker", "image", "inspect"]:
+            if argv[3] == settings.SANDBOX_PYTHON_IMAGE:
+                return subprocess.CompletedProcess(argv, 1, "", "No such image")
+            return subprocess.CompletedProcess(argv, 1, "", "No such image")
+        return subprocess.CompletedProcess(argv, 0, "", "")
+
+    monkeypatch.setattr(sandbox.subprocess, "run", fake_run)
+    d = sandbox.run_diagnostics()
+    checks = {c["key"]: c for c in d["checks"]}
+    assert d["operational"] is False
+    assert checks["python_image"]["code"] == "PYTHON_IMAGE_MISSING"
+    assert checks["node_image"]["status"] == "warn"  # not required when no node tests
+
+    # With Python image present & Node repo detected -> node_image becomes error
+    (tmp_path / "repo").mkdir()
+    (tmp_path / "repo" / "sample.test.js").write_text("test('x', () => {})", encoding="utf-8")
+
+    def fake_run_py_ready(argv, **k):
+        if argv[:2] == ["docker", "info"]:
+            return subprocess.CompletedProcess(argv, 0, "29.8.0\n", "")
+        if argv[:3] == ["docker", "image", "inspect"]:
+            rc = 0 if argv[3] == settings.SANDBOX_PYTHON_IMAGE else 1
+            return subprocess.CompletedProcess(argv, rc, "", "")
+        return subprocess.CompletedProcess(argv, 0, "", "")
+
+    monkeypatch.setattr(sandbox.subprocess, "run", fake_run_py_ready)
+    d_node = sandbox.run_diagnostics(tmp_path / "repo")
+    assert d_node["node_needed"] is True
+    assert d_node["operational"] is False
+    assert {c["key"]: c for c in d_node["checks"]}["node_image"]["status"] == "error"
+
+
+def test_enable_sandbox_in_env_atomic_and_duplicate_detection(tmp_path, monkeypatch):
+    import pytest
+
+    env_file = tmp_path / ".env"
+    original = "# Comment\r\nOPENAI_API_KEY=sk-keep-me!\r\nSANDBOX_ENABLED=false\r\nSANDBOX_TIMEOUT_SECONDS=300\r\n"
+    env_file.write_bytes(original.encode("utf-8"))
+
+    sandbox.enable_sandbox_in_env(env_file)
+    updated = env_file.read_bytes().decode("utf-8")
+    assert "\r\n" in updated
+    assert "# Comment\r\n" in updated
+    assert "OPENAI_API_KEY=sk-keep-me!\r\n" in updated
+    assert "SANDBOX_ENABLED=true\r\n" in updated
+    assert "SANDBOX_ENABLED=false" not in updated
+
+    # Duplicate entries must raise and leave file untouched
+    dup_content = "SANDBOX_ENABLED=false\nOTHER=1\nSANDBOX_ENABLED=true\n"
+    env_file.write_text(dup_content, encoding="utf-8")
+    with pytest.raises(sandbox.SandboxConfigError, match="Duplicate"):
+        sandbox.enable_sandbox_in_env(env_file)
+    assert env_file.read_text(encoding="utf-8") == dup_content
+
+    # Write/replace failure cleans up temp file and raises SandboxConfigError
+    env_file.write_text("SANDBOX_ENABLED=false\n", encoding="utf-8")
+    monkeypatch.setattr(sandbox.os, "replace", lambda *_a: (_ for _ in ()).throw(OSError("disk full")))
+    with pytest.raises(sandbox.SandboxConfigError, match="Failed to write"):
+        sandbox.enable_sandbox_in_env(env_file)
+    assert env_file.read_text(encoding="utf-8") == "SANDBOX_ENABLED=false\n"
+    assert not list(tmp_path.glob(".env.tmp.*"))
+
+
+def test_quality_validator_rejects_tautology_and_fabricated_targets(tmp_path):
+    from app.services import test_generator
+
+    (tmp_path / "mod.py").write_text("def real_fn(x):\n    return x + 1\n", encoding="utf-8")
+
+    taut = test_generator.validate_generated_test_case({
+        "name": "test_taut",
+        "target_file": "mod.py",
+        "target_symbol": "real_fn",
+        "origin": "ai_generated",
+        "executable": True,
+        "review_status": "needs_review",
+        "code": "def test_taut():\n    res = 1\n    assert res is not None or res is None\n",
+    }, tmp_path)
+    assert taut["executable"] is False and taut["review_status"] == "not_executable"
+
+    fake_file = test_generator.validate_generated_test_case({
+        "name": "test_fake_file",
+        "target_file": "nonexistent.py",
+        "target_symbol": "real_fn",
+        "origin": "ai_generated",
+        "executable": True,
+        "review_status": "needs_review",
+        "code": "def test_fake_file():\n    assert 2 == 2\n",
+    }, tmp_path)
+    assert fake_file["executable"] is False and fake_file["review_status"] == "not_executable"
+
+    fake_sym = test_generator.validate_generated_test_case({
+        "name": "test_fake_sym",
+        "target_file": "mod.py",
+        "target_symbol": "missing_fn",
+        "origin": "ai_generated",
+        "executable": True,
+        "review_status": "needs_review",
+        "code": "def test_fake_sym():\n    assert 2 == 2\n",
+    }, tmp_path)
+    assert fake_sym["executable"] is False and fake_sym["review_status"] == "not_executable"
+
+
+def test_osi_packet_inspector_real_acceptance_test_plan():
+    from pathlib import Path
+    from app.services import test_generator
+
+    osi_repo = Path(__file__).resolve().parents[2] / "storage" / "uploads" / "1" / "2" / "repo"
+    if not osi_repo.exists():
+        return
+    plan = test_generator.generate_test_plan(osi_repo)
+    assert plan["framework"] == "pytest"
+    py_exec = [c for c in plan["cases"] if c["executable"] and c["target_file"] == "python/ai_recommender.py"]
+    assert len(py_exec) >= 1
+    for c in py_exec:
+        assert "assert res is not None or res is None" not in (c["code"] or "")
+    non_exec = [c for c in plan["cases"] if not c["executable"]]
+    assert any(c["target_file"].endswith((".php", ".js")) for c in non_exec)
+
+
+def test_git_fetch_error_does_not_leak_paths_or_tokens(tmp_path, monkeypatch):
+    import httpx
+    import subprocess
+    from app.services import git_service
+
+    monkeypatch.setattr(git_service, "validate_repo_url", lambda url, resolve=True: "https://github.com/octocat/private-repo")
+    monkeypatch.setattr(git_service.shutil, "which", lambda cmd: "git" if cmd == "git" else None)
+
+    def fail_git(*a, **k):
+        raise subprocess.CalledProcessError(
+            128,
+            ["git", "clone"],
+            stderr=b"Cloning into 'C:\\secret\\storage\\uploads\\1\\2\\repo'...\nfatal: could not read Username",
+        )
+
+    class R:
+        status_code = 404
+        url = httpx.URL("https://github.com/octocat/private-repo/archive/HEAD.zip")
+        def __enter__(self): return self
+        def __exit__(self, *a): return False
+
+    monkeypatch.setattr(git_service.subprocess, "run", fail_git)
+    monkeypatch.setattr(httpx, "stream", lambda *a, **k: R())
+
+    with pytest.raises(git_service.GitFetchError) as exc:
+        git_service.clone_public_repo("https://github.com/octocat/private-repo", tmp_path / "repo")
+    msg = str(exc.value)
+    assert "storage" not in msg and "Cloning into" not in msg and "C:\\secret" not in msg
+    assert "private" in msg.lower() or "not found" in msg.lower()
+
+    redacted = git_service._redact_for_log("https://user:ghp_secret1234567890@github.com/org/repo.git Bearer tok_abc123")
+    assert "ghp_secret1234567890" not in redacted
+    assert "tok_abc123" not in redacted

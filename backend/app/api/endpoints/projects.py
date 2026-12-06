@@ -1,23 +1,34 @@
 """
 Project management + repository ingestion endpoints.
 """
+from datetime import datetime, timezone
+import hashlib
+import hmac
 import shutil
+import threading
 import uuid
+from collections import deque
 from pathlib import Path
 from typing import List
 
-from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile, status
+from fastapi import APIRouter, Depends, File, Header, HTTPException, Request, UploadFile, status
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_active_user, get_owned_project
 from app.core.audit import audit
 from app.core.config import settings
-from app.core.database import get_db
+from app.core.database import SessionLocal, get_db
 from app.core.rate_limit import upload_limiter
-from app.models import Project, ProjectStatus, User
+from app.models import AnalysisJob, Project, ProjectStatus, User
 from app.schemas import GitConnectRequest, ProjectCreate, ProjectResponse, ProjectUpdate, RepoFileResponse
 from app.services.git_service import GitFetchError, clone_public_repo
+from app.services.github_sync import normalize_repo_url, parse_github_owner_repo, sync_project_repository
+from app.services.indexer import initialize_project_source
+from app.api.endpoints.analysis import queue_initial_analysis
 from app.utils.archive import UnsafeArchiveError, safe_extract_zip
+
+_DELIVERED_LOCK = threading.Lock()
+_DELIVERED_IDS: deque[str] = deque(maxlen=1000)
 
 router = APIRouter()
 
@@ -48,16 +59,30 @@ def create_project(data: ProjectCreate, user: User = Depends(get_current_active_
     # If repository_url is provided and git integration is enabled, try to clone
     if data.repository_url and settings.GIT_INTEGRATION_ENABLED:
         upload_limiter.check(str(user.id))
+        project.lifecycle_status = "importing"
+        db.commit()
         repo_dir = _reset_repo_dir(user.id, project.id)
         try:
-            meta = clone_public_repo(data.repository_url, repo_dir, None)
+            meta = clone_public_repo(data.repository_url, repo_dir, data.branch)
+            owner_name, repo_name = parse_github_owner_repo(meta["url"])
+            now = datetime.now(timezone.utc)
             project.repository_path = str(repo_dir)
             project.repository_type = "git"
             project.repository_url = meta["url"]
             project.repository_branch = meta.get("branch")
             project.repository_commit = meta.get("commit")
+            project.repo_owner = owner_name
+            project.repo_name = repo_name
+            project.last_synced_commit = meta.get("commit")
+            project.remote_commit = meta.get("commit")
+            project.last_synced_at = now
+            project.sync_status = "synced"
+            project.sync_error = None
+            project.reanalysis_required = False
+            initialize_project_source(project, repo_dir)
             db.commit()
-            audit(db, user.id, "project.create_with_git", project.id, {"url": meta["url"]})
+            queue_initial_analysis(db, project, user.id)
+            audit(db, user.id, "project.create_with_git", project.id, {"url": meta["url"], "commit": meta.get("commit")})
         except GitFetchError as e:
             shutil.rmtree(_project_storage(user.id, project.id), ignore_errors=True)
             db.delete(project)
@@ -158,12 +183,23 @@ async def upload_repository(
     finally:
         tmp_zip.unlink(missing_ok=True)
 
+    has_prior_analysis = db.query(AnalysisJob.id).filter(AnalysisJob.project_id == project.id).first() is not None
     project.repository_path = str(repo_dir)
     project.repository_type = "upload"
     project.repository_url = None
     project.repository_branch = None
     project.repository_commit = None
+    project.repo_owner = None
+    project.repo_name = None
+    project.last_synced_commit = None
+    project.last_synced_at = None
+    project.remote_commit = None
+    project.sync_status = "idle"
+    project.sync_error = None
+    project.reanalysis_required = has_prior_analysis
+    initialize_project_source(project, repo_dir)
     db.commit()
+    queue_initial_analysis(db, project, user.id)
     db.refresh(project)
     audit(db, user.id, "repo.upload", project.id, stats)
     return project
@@ -187,15 +223,124 @@ def connect_git(
     except GitFetchError as e:
         shutil.rmtree(repo_dir, ignore_errors=True)
         raise HTTPException(status_code=400, detail=str(e)) from None
+    has_prior_analysis = db.query(AnalysisJob.id).filter(AnalysisJob.project_id == project.id).first() is not None
+    owner_name, repo_name = parse_github_owner_repo(meta["url"])
+    now = datetime.now(timezone.utc)
     project.repository_path = str(repo_dir)
     project.repository_type = "git"
     project.repository_url = meta["url"]
     project.repository_branch = meta.get("branch")
     project.repository_commit = meta.get("commit")
+    project.repo_owner = owner_name
+    project.repo_name = repo_name
+    project.last_synced_commit = meta.get("commit")
+    project.remote_commit = meta.get("commit")
+    project.last_synced_at = now
+    project.sync_status = "synced"
+    project.sync_error = None
+    project.reanalysis_required = has_prior_analysis
+    initialize_project_source(project, repo_dir)
     db.commit()
+    queue_initial_analysis(db, project, user.id)
     db.refresh(project)
-    audit(db, user.id, "repo.connect_git", project.id, {"url": meta["url"]})
+    audit(db, user.id, "repo.connect_git", project.id, {"url": meta["url"], "commit": meta.get("commit")})
     return project
+
+
+@router.post("/{project_id}/sync")
+def sync_project_now(
+    project_id: int,
+    force: bool = False,
+    user: User = Depends(get_current_active_user),
+    db: Session = Depends(get_db),
+):
+    """Check for new commits on a connected GitHub repository and synchronize safely."""
+    upload_limiter.check(str(user.id))
+    project = get_owned_project(project_id, user, db)
+    if project.repository_type != "git" or not project.repository_url:
+        raise HTTPException(status_code=400, detail="Project is not connected to a Git repository")
+    result = sync_project_repository(db, project, force=force)
+    db.refresh(project)
+    return {**result, "project": ProjectResponse.model_validate(project).model_dump()}
+
+
+@router.get("/{project_id}/sync-status")
+def get_sync_status(project_id: int, user: User = Depends(get_current_active_user), db: Session = Depends(get_db)):
+    project = get_owned_project(project_id, user, db)
+    return {
+        "project_id": project.id,
+        "repository_type": project.repository_type,
+        "repository_url": project.repository_url,
+        "repo_owner": project.repo_owner,
+        "repo_name": project.repo_name,
+        "branch": project.repository_branch,
+        "commit": project.repository_commit,
+        "last_synced_commit": project.last_synced_commit,
+        "last_synced_at": project.last_synced_at,
+        "remote_commit": project.remote_commit,
+        "sync_status": project.sync_status,
+        "sync_error": project.sync_error,
+        "reanalysis_required": project.reanalysis_required,
+        "lifecycle_status": project.lifecycle_status,
+    }
+
+
+@router.post("/webhooks/github", include_in_schema=True)
+async def github_webhook(
+    request: Request,
+    x_hub_signature_256: str | None = Header(default=None),
+    x_github_delivery: str | None = Header(default=None),
+    x_github_event: str | None = Header(default=None),
+    db: Session = Depends(get_db),
+):
+    """Receive signed GitHub push webhooks to trigger immediate repository sync."""
+    if not settings.GITHUB_WEBHOOK_SECRET:
+        raise HTTPException(status_code=503, detail="GitHub webhook secret is not configured")
+    raw_body = await request.body()
+    if not x_hub_signature_256 or not x_hub_signature_256.startswith("sha256="):
+        raise HTTPException(status_code=401, detail="Missing or invalid webhook signature")
+    expected = "sha256=" + hmac.new(settings.GITHUB_WEBHOOK_SECRET.encode("utf-8"), raw_body, hashlib.sha256).hexdigest()
+    if not hmac.compare_digest(expected, x_hub_signature_256):
+        raise HTTPException(status_code=403, detail="Invalid webhook signature")
+
+    if x_github_delivery:
+        with _DELIVERED_LOCK:
+            if x_github_delivery in _DELIVERED_IDS:
+                return {"ok": True, "duplicate": True}
+            _DELIVERED_IDS.append(x_github_delivery)
+
+    if x_github_event == "ping":
+        return {"ok": True, "event": "ping"}
+    if x_github_event != "push":
+        return {"ok": True, "ignored_event": x_github_event}
+
+    payload = await request.json()
+    repo_url = normalize_repo_url((payload.get("repository") or {}).get("html_url"))
+    ref = str(payload.get("ref") or "")
+    branch = ref.removeprefix("refs/heads/") if ref.startswith("refs/heads/") else None
+    if not repo_url:
+        return {"ok": True, "matched": 0}
+
+    candidates = (
+        db.query(Project)
+        .filter(Project.status == ProjectStatus.ACTIVE, Project.repository_type == "git", Project.repository_url.isnot(None))
+        .all()
+    )
+    matched_ids = [
+        p.id for p in candidates
+        if normalize_repo_url(p.repository_url) == repo_url and (not p.repository_branch or not branch or p.repository_branch == branch)
+    ]
+
+    if matched_ids:
+        def _bg_sync(ids: list[int]):
+            with SessionLocal() as bg_db:
+                for pid in ids:
+                    proj = bg_db.get(Project, pid)
+                    if proj:
+                        sync_project_repository(bg_db, proj, force=False)
+        threading.Thread(target=_bg_sync, args=(matched_ids,), daemon=True).start()
+
+    return {"ok": True, "matched": len(matched_ids)}
 
 
 @router.get("/{project_id}/files", response_model=List[RepoFileResponse])

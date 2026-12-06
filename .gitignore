@@ -94,3 +94,9 @@ reports/*.pdf
 test-results/
 playwright-report/
 playwright/.cache/
+
+# Local QA & Temporary Artifacts
+Backup-codes-*.txt
+qa-screenshots/
+test_clone/
+ENABLE-TESTS.bat

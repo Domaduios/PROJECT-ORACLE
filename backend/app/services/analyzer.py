@@ -403,6 +403,7 @@ def analyze_repository(root: Path) -> dict:
         findings.extend(f)
 
     graph = _build_graph(infos)
+    _augment_web_and_crossfile_graph(root, infos, graph)
     _add_graph_findings(graph, findings)
 
     by_lang: dict[str, dict] = {}
@@ -521,6 +522,148 @@ def _build_graph(infos: dict[str, FileInfo]) -> dict:
     for nid, n in nodes.items():
         n["fan_in"], n["fan_out"] = indeg[nid], outdeg[nid]
     return {"nodes": list(nodes.values()), "edges": edges}
+
+
+def _resolve_web_ref(ref: str, src: str, all_files: set[str]) -> Optional[str]:
+    """Resolve a relative HTML/PHP/JS asset or API path against repo files."""
+    clean = ref.split("?")[0].split("#")[0].strip().lstrip("/")
+    if not clean or clean.startswith(("http://", "https://", "//", "data:")):
+        return None
+    if clean in all_files:
+        return clean
+    base = PurePosixPath(src).parent / clean
+    parts: list[str] = []
+    for p in base.parts:
+        if p == "..":
+            if parts:
+                parts.pop()
+        elif p != ".":
+            parts.append(p)
+    norm = "/".join(parts)
+    return norm if norm in all_files else None
+
+
+def _augment_web_and_crossfile_graph(root: Path, infos: dict[str, FileInfo], graph: dict) -> None:
+    """Extract real HTML/PHP/CSS/API/cross-file JS dependencies without inventing edges."""
+    web_exts = {".php", ".html", ".htm", ".css"}
+    all_files: dict[str, Path] = {}
+    for p in sorted(root.rglob("*")):
+        if not p.is_file() or p.is_symlink():
+            continue
+        if any(part in {"node_modules", ".git", "__pycache__", "dist", "build", ".venv", "venv"} for part in p.parts):
+            continue
+        rel = p.relative_to(root).as_posix()
+        if p.suffix.lower() in web_exts or rel in infos:
+            all_files[rel] = p
+
+    all_set = set(all_files)
+    nodes_by_id = {n["id"]: n for n in graph["nodes"]}
+    seen = {(e["source"], e["target"]) for e in graph["edges"]}
+
+    def ensure_node(rel: str, lang: str, lines: int = 0) -> None:
+        if rel not in nodes_by_id:
+            n = {
+                "id": rel,
+                "label": PurePosixPath(rel).name,
+                "type": "file",
+                "language": lang,
+                "lines": lines,
+                "group": str(PurePosixPath(rel).parent),
+                "fan_in": 0,
+                "fan_out": 0,
+            }
+            nodes_by_id[rel] = n
+            graph["nodes"].append(n)
+
+    def add_edge(src: str, tgt: str, kind: str = "internal", rel_type: str = "import") -> None:
+        if src == tgt or (src, tgt) in seen:
+            return
+        seen.add((src, tgt))
+        graph["edges"].append({"source": src, "target": tgt, "kind": kind, "rel": rel_type})
+
+    script_re = re.compile(r"""<script[^>]+src=["']([^"']+)["']""", re.I)
+    link_re = re.compile(r"""<link[^>]+href=["']([^"']+\.css[^"']*)["']""", re.I)
+    php_inc_re = re.compile(r"""\b(?:require|require_once|include|include_once)\s*(?:\(\s*)?["']([^"']+)["']""", re.I)
+    fetch_re = re.compile(r"""(?:fetch|axios\.(?:get|post|put|delete)|\.open\(\s*["'](?:GET|POST|PUT|DELETE)["']\s*,)\s*\(?\s*["']([^"']+)["']""", re.I)
+
+    # 1. Scan HTML / PHP entry points & includes
+    for rel, p in all_files.items():
+        ext = p.suffix.lower()
+        if ext not in (".php", ".html", ".htm"):
+            continue
+        if p.stat().st_size > MAX_FILE_BYTES:
+            continue
+        try:
+            text = p.read_text(encoding="utf-8", errors="ignore")
+        except OSError:
+            continue
+        lang = "php" if ext == ".php" else "html"
+        ensure_node(rel, lang, len(text.splitlines()))
+
+        for m in script_re.finditer(text):
+            ref = m.group(1)
+            tgt = _resolve_web_ref(ref, rel, all_set)
+            if tgt:
+                ensure_node(tgt, "javascript", infos[tgt].lines if tgt in infos else 0)
+                add_edge(rel, tgt, "internal", "script")
+        for m in link_re.finditer(text):
+            tgt = _resolve_web_ref(m.group(1), rel, all_set)
+            if tgt:
+                ensure_node(tgt, "css", 0)
+                add_edge(rel, tgt, "internal", "style")
+        if ext == ".php":
+            for m in php_inc_re.finditer(text):
+                tgt = _resolve_web_ref(m.group(1), rel, all_set)
+                if tgt:
+                    ensure_node(tgt, "php", 0)
+                    add_edge(rel, tgt, "internal", "include")
+
+    # 2. Scan JS/TS files for API calls (fetch/xhr) & unique cross-file global function calls
+    js_texts: dict[str, str] = {}
+    func_defs: dict[str, list[str]] = {}
+    def_re = re.compile(r"^\s*(?:async\s+)?function\s+([A-Za-z_$][\w$]{4,})\s*\(", re.M)
+
+    for rel, info in infos.items():
+        if info.language not in ("javascript", "typescript"):
+            continue
+        p = all_files.get(rel) or (root / rel)
+        if not p.is_file():
+            continue
+        try:
+            text = p.read_text(encoding="utf-8", errors="ignore")
+        except OSError:
+            continue
+        js_texts[rel] = text
+        for m in def_re.finditer(text):
+            fn = m.group(1)
+            func_defs.setdefault(fn, []).append(rel)
+        for m in fetch_re.finditer(text):
+            tgt = _resolve_web_ref(m.group(1), rel, all_set)
+            if tgt:
+                t_ext = PurePosixPath(tgt).suffix.lower()
+                ensure_node(tgt, "php" if t_ext == ".php" else "file", 0)
+                add_edge(rel, tgt, "internal", "api")
+
+    unique_defs = {fn: owners[0] for fn, owners in func_defs.items() if len(set(owners)) == 1}
+    if unique_defs:
+        call_re = re.compile(r"\b([A-Za-z_$][\w$]{4,})\s*\(")
+        for rel, text in js_texts.items():
+            for m in call_re.finditer(text):
+                fn = m.group(1)
+                owner = unique_defs.get(fn)
+                if owner and owner != rel:
+                    add_edge(rel, owner, "internal", "calls")
+
+    # 3. Recompute fan_in and fan_out
+    indeg = {nid: 0 for nid in nodes_by_id}
+    outdeg = {nid: 0 for nid in nodes_by_id}
+    for e in graph["edges"]:
+        if e["source"] in outdeg:
+            outdeg[e["source"]] += 1
+        if e["target"] in indeg:
+            indeg[e["target"]] += 1
+    for nid, n in nodes_by_id.items():
+        n["fan_in"], n["fan_out"] = indeg[nid], outdeg[nid]
 
 
 def _find_cycles(graph: dict, limit: int = 10) -> list[list[str]]:

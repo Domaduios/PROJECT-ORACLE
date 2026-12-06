@@ -29,7 +29,7 @@ class Settings(BaseSettings):
     DATABASE_URL: str = "sqlite:///./oracle.db"
     AUTO_CREATE_TABLES: bool = False  # tests/dev convenience; production uses Alembic
 
-    # AI providers (keys are optional; demo mode is used when absent)
+    # AI providers (keys are optional; Local AI Engine is used when absent)
     OPENAI_API_KEY: Optional[str] = None
     OPENAI_BASE_URL: str = "https://api.openai.com/v1"  # any OpenAI-compatible endpoint
     OPENAI_MODEL: str = "gpt-4o-mini"
@@ -39,13 +39,16 @@ class Settings(BaseSettings):
     OLLAMA_API_KEY: Optional[str] = None
     OLLAMA_BASE_URL: str = "https://api.ollama.com"
     OLLAMA_MODEL: str = "gemma4:31b-cloud"
-    DEFAULT_AI_PROVIDER: str = "auto"  # auto | openai | anthropic | ollama | demo
+    DEFAULT_AI_PROVIDER: str = "auto"  # auto | openai | anthropic | ollama | local
     AI_TIMEOUT_SECONDS: float = 120.0
     AI_MAX_RETRIES: int = 2
     AI_MAX_OUTPUT_TOKENS: int = 2500
     AI_MAX_INPUT_CHARS: int = 24000
 
     GIT_INTEGRATION_ENABLED: bool = True
+    GITHUB_SYNC_ENABLED: bool = True
+    GITHUB_SYNC_INTERVAL_SECONDS: int = 60
+    GITHUB_WEBHOOK_SECRET: Optional[str] = None
 
     # Sandbox. Disabled by default: must be explicitly enabled on a host where
     # Docker is available and the risk of a docker-socket-capable runner is accepted.
@@ -65,7 +68,7 @@ class Settings(BaseSettings):
 
     LOG_LEVEL: str = "INFO"
     ENABLE_API_DOCS: bool = True
-    DEMO_MODE_ENABLED: bool = True
+    DEMO_MODE_ENABLED: bool = False
 
     @model_validator(mode="after")
     def _check(self) -> "Settings":

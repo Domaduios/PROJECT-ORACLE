@@ -35,7 +35,13 @@ class UserResponse(_Resp):
     username: str
     full_name: Optional[str]
     is_active: bool
+    is_superuser: bool = False
     created_at: Optional[datetime]
+
+
+class SandboxRepairRequest(_Req):
+    include_node: bool = False
+    project_id: Optional[int] = Field(default=None, ge=1)
 
 
 class TokenResponse(BaseModel):
@@ -53,6 +59,7 @@ class ProjectCreate(_Req):
     name: str = Field(min_length=1, max_length=120)
     description: Optional[str] = Field(default=None, max_length=2000)
     repository_url: Optional[str] = Field(default=None, max_length=500)
+    branch: Optional[str] = Field(default=None, max_length=100)
 
 
 class ProjectUpdate(_Req):
@@ -66,11 +73,24 @@ class ProjectResponse(_Resp):
     name: str
     description: Optional[str]
     status: str
-    is_demo: bool
     repository_url: Optional[str]
     repository_type: Optional[str]
     repository_branch: Optional[str]
     repository_commit: Optional[str]
+    has_repository: bool = False
+    source_status: str = "empty"
+    lifecycle_status: str = "created"
+    lifecycle_error: Optional[str] = None
+    source_metadata: Optional[dict] = None
+    last_indexed_at: Optional[datetime] = None
+    repo_owner: Optional[str] = None
+    repo_name: Optional[str] = None
+    last_synced_commit: Optional[str] = None
+    last_synced_at: Optional[datetime] = None
+    sync_status: str = "idle"
+    sync_error: Optional[str] = None
+    remote_commit: Optional[str] = None
+    reanalysis_required: bool = False
     created_at: Optional[datetime]
 
     @field_validator("status", mode="before")
@@ -217,6 +237,7 @@ class TestCaseReview(_Req):
 # ---- test runs
 class TestRunCreate(_Req):
     framework: Literal["pytest", "node-test"]
+    test_plan_id: Optional[int] = Field(default=None, ge=1)
 
 
 class TestRunResponse(_Resp):
@@ -251,6 +272,83 @@ class TestRunResponse(_Resp):
 
 # ---- settings
 class AISettingsUpdate(_Req):
-    provider: Optional[Literal["auto", "openai", "anthropic", "ollama", "demo"]] = None
+    provider: Optional[Literal["auto", "openai", "anthropic", "ollama", "local"]] = None
     model: Optional[str] = Field(default=None, max_length=100, pattern=r"^[A-Za-z0-9_.:/-]*$")
     send_source: Optional[bool] = None
+
+
+# ---- improvements persistence
+class ImprovementSuggestionStatusUpdate(_Req):
+    status: Literal["new", "reviewed", "approved", "rejected", "in_progress", "completed"]
+
+
+class ImprovementSuggestionResponse(_Resp):
+    id: int
+    project_id: int
+    analysis_id: Optional[int]
+    batch_id: str
+    title: str
+    description: str
+    impact: Optional[str]
+    category: Optional[str]
+    priority: str
+    health_score: Optional[float]
+    linked_file: Optional[str]
+    linked_rule_id: Optional[str]
+    status: str
+    source: str
+    created_at: Optional[datetime]
+    updated_at: Optional[datetime]
+
+
+# ---- intelligent test plans
+class TestPlanGenerateRequest(_Req):
+    analysis_id: Optional[int] = Field(default=None, ge=1)
+
+
+class GeneratedTestCaseDecisionUpdate(_Req):
+    review_status: Literal["needs_review", "approved", "rejected"]
+
+
+class TestPlanBulkDecisionUpdate(_Req):
+    review_status: Literal["approved", "rejected"]
+
+
+class GeneratedTestCaseResponse(_Resp):
+    id: int
+    plan_id: int
+    project_id: int
+    name: str
+    description: str
+    target_file: str
+    target_symbol: Optional[str]
+    category: str
+    priority: str
+    expected_behavior: str
+    reason: str
+    origin: str
+    executable: bool
+    non_executable_reason: Optional[str]
+    assumptions: Optional[list[str]]
+    code: Optional[str]
+    nodeid: Optional[str]
+    review_status: str
+    execution_status: str
+    last_run_id: Optional[int]
+    created_at: Optional[datetime]
+    updated_at: Optional[datetime]
+
+
+class TestPlanResponse(_Resp):
+    id: int
+    project_id: int
+    analysis_id: Optional[int]
+    title: str
+    framework: str
+    summary: Optional[str]
+    source_snapshot: Optional[dict]
+    status: str
+    last_run_id: Optional[int]
+    created_at: Optional[datetime]
+    updated_at: Optional[datetime]
+    cases: list[GeneratedTestCaseResponse] = []

@@ -1,7 +1,7 @@
 """
 AI provider abstraction.
 
-- Providers: OpenAI-compatible (any base URL), Anthropic, and Demo.
+- Providers: OpenAI-compatible (any base URL), Anthropic, and Local AI.
 - Keys come only from server env; never logged, returned, or sent to the model.
 - All model output is parsed as JSON and validated with strict Pydantic schemas.
 - Repository content is wrapped as untrusted DATA; the system prompt tells the
@@ -135,13 +135,14 @@ class BaseProvider:
 class OpenAICompatibleProvider(BaseProvider):
     id = "openai"
 
-    def complete_json(self, user_prompt: str) -> str:
+    def complete(self, user_prompt: str, max_tokens: int = None) -> str:
         url = settings.OPENAI_BASE_URL.rstrip("/") + "/chat/completions"
+        tokens = min(max_tokens or settings.AI_MAX_OUTPUT_TOKENS, 8192)
         body = {
             "model": self.model,
             "messages": [{"role": "system", "content": SYSTEM_POLICY}, {"role": "user", "content": user_prompt}],
-            "temperature": 0.3,
-            "max_tokens": settings.AI_MAX_OUTPUT_TOKENS,
+            "temperature": 0.2,
+            "max_tokens": tokens,
             "response_format": {"type": "json_object"},
         }
         data = _post(url, body, {"Authorization": f"Bearer {settings.OPENAI_API_KEY}"})
@@ -152,6 +153,9 @@ class OpenAICompatibleProvider(BaseProvider):
             return choice["message"]["content"] or ""
         except (KeyError, IndexError, TypeError) as e:
             raise AIError("invalid_output", "Unexpected provider response shape") from e
+
+    def complete_json(self, user_prompt: str) -> str:
+        return self.complete(user_prompt, settings.AI_MAX_OUTPUT_TOKENS)
 
 
 class AnthropicProvider(BaseProvider):
@@ -204,25 +208,13 @@ class OllamaProvider(BaseProvider):
             raise AIError("invalid_output", "Unexpected Ollama response shape") from e
 
 
-class DemoProvider(BaseProvider):
-    """Deterministic, offline. Output is clearly labelled 'demo' and never presented as live AI."""
-    id = "demo"
-    is_demo = True
-
-    def __init__(self):
-        super().__init__("deterministic-templates")
-
-    @property
-    def source_label(self) -> str:
-        return "demo"
-
-
 def _post(url: str, body: dict, headers: dict) -> dict:
     last: Optional[AIError] = None
+    req_timeout = min(float(settings.AI_TIMEOUT_SECONDS), 30.0)
     for attempt in range(settings.AI_MAX_RETRIES + 1):
         try:
             r = httpx.post(url, json=body, headers={**headers, "content-type": "application/json"},
-                           timeout=settings.AI_TIMEOUT_SECONDS, follow_redirects=True)
+                           timeout=req_timeout, follow_redirects=True)
         except httpx.TimeoutException:
             last = AIError("timeout", "AI provider timed out")
         except httpx.HTTPError:
@@ -257,10 +249,8 @@ def _post(url: str, body: dict, headers: dict) -> dict:
 
 PROVIDER_MODELS = {
     "openai": [
-        {"id": "gemini-3.5-flash-lite", "name": "Google Gemini 3.5 Flash-Lite (Recommended · Fast, Free & Stable)"},
-        {"id": "gemini-3.5-flash", "name": "Google Gemini 3.5 Flash (Balanced)"},
-        {"id": "gemini-3.8-flash", "name": "Google Gemini 3.8 Flash (High Capability)"},
-        {"id": "gpt-4o-mini", "name": "OpenAI GPT-4o Mini"},
+        {"id": "gemini-3.5-flash-lite", "name": "Google Gemini 3.5 Flash-Lite (Verified · Fast & Free)"},
+        {"id": "gemini-3.5-flash", "name": "Google Gemini 3.5 Flash (Verified · Balanced)"},
     ],
     "local": [
         {"id": "ml-engine-v1", "name": "Local AI Engine v1 (TF-IDF + PageRank + Monte Carlo · Offline)"},
@@ -318,22 +308,17 @@ def _host(url: str) -> str:
 def get_provider(preferred: Optional[str] = None, model: Optional[str] = None) -> BaseProvider:
     from app.services.ai.local_engine import LocalAIProvider
     choice = preferred or settings.DEFAULT_AI_PROVIDER
-    if choice == "auto" or choice == "ollama":
+    if choice == "auto":
         # Priority: OpenAI/Gemini -> Local AI (both 100% working)
-        if settings.OPENAI_API_KEY:
-            choice = "openai"
-        else:
-            choice = "local"
+        choice = "openai" if settings.OPENAI_API_KEY else "local"
     if choice == "openai" and settings.OPENAI_API_KEY:
-        return OpenAICompatibleProvider(model or settings.OPENAI_MODEL)
+        valid_ids = {m["id"] for m in PROVIDER_MODELS["openai"]}
+        selected_model = model if (model and model in valid_ids) else settings.OPENAI_MODEL
+        return OpenAICompatibleProvider(selected_model)
     if choice == "anthropic" and settings.ANTHROPIC_API_KEY:
         return AnthropicProvider(model or settings.ANTHROPIC_MODEL)
     if choice == "local":
         return LocalAIProvider()
-    if settings.DEMO_MODE_ENABLED:
-        return DemoProvider()
-    # Fallback: always return Local AI instead of raising error
-    return LocalAIProvider()
     # Fallback: always return Local AI instead of raising error
     return LocalAIProvider()
 

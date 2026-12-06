@@ -11,9 +11,9 @@ sys.path.insert(0, str(ROOT))
 
 os.environ.setdefault("AUTO_CREATE_TABLES", "true")
 os.environ.setdefault("ENVIRONMENT", "test")
-os.environ.setdefault("DEMO_MODE_ENABLED", "true")
+os.environ.setdefault("DEMO_MODE_ENABLED", "false")
 os.environ.setdefault("SANDBOX_ENABLED", "false")
-os.environ.setdefault("DEFAULT_AI_PROVIDER", "demo")
+os.environ.setdefault("DEFAULT_AI_PROVIDER", "local")
 os.environ.pop("OPENAI_API_KEY", None)
 os.environ.pop("ANTHROPIC_API_KEY", None)
 
@@ -83,6 +83,27 @@ def make_zip(files: dict[str, bytes | str], symlinks: dict[str, str] | None = No
 
 @pytest.fixture()
 def demo_project(client, alice):
-    r = client.post("/api/v1/demo/project", headers=alice)
-    assert r.status_code == 201
-    return r.json()["id"]
+    from pathlib import Path
+    sample_dir = Path(__file__).resolve().parents[1] / "sample_repos" / "demo-shop"
+    files = {
+        p.relative_to(sample_dir).as_posix(): p.read_text(encoding="utf-8")
+        for p in sample_dir.rglob("*")
+        if p.is_file() and "__pycache__" not in p.parts
+    }
+    p = client.post("/api/v1/projects/", headers=alice, json={"name": "Sample Shop Fixture", "description": "Test fixture"}).json()
+    pid = p["id"]
+    up = client.post(f"/api/v1/projects/{pid}/upload", headers=alice, files={"file": ("shop.zip", make_zip(files), "application/zip")})
+    assert up.status_code == 200
+    client.post(f"/api/v1/projects/{pid}/requirements", headers=alice, json={
+        "title": "Coupon WELCOME10 gives 10% off",
+        "description": "Customers entering WELCOME10 at checkout get 10% off the pre-tax subtotal.",
+        "acceptance_criteria": "Discount applied before tax\nUnknown coupons give no discount\nTotal is rounded to whole cents",
+        "priority": "high",
+    })
+    client.post(f"/api/v1/projects/{pid}/requirements", headers=alice, json={
+        "title": "Product search must be injection-safe",
+        "description": "Searching products by name must not allow SQL injection.",
+        "acceptance_criteria": "Names with quotes are treated literally\nNo SQL errors leak to users",
+        "priority": "critical",
+    })
+    return pid

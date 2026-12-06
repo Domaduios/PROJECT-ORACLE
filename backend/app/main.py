@@ -2,6 +2,7 @@
 PROJECT ORACLE — FastAPI application entry point.
 """
 import logging
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
@@ -13,6 +14,7 @@ from app.api.endpoints import analysis, auth, platform, projects, requirements, 
 from app.core.config import settings
 from app.core.database import Base, SessionLocal, engine
 from app.core.security import redact_sensitive_data
+from app.services.github_sync import start_github_sync_loop, stop_github_sync_loop
 
 
 class RedactingFormatter(logging.Formatter):
@@ -29,6 +31,15 @@ logger = logging.getLogger("oracle")
 if settings.AUTO_CREATE_TABLES or settings.DATABASE_URL.startswith("sqlite"):
     Base.metadata.create_all(bind=engine)
 
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    start_github_sync_loop(SessionLocal)
+    try:
+        yield
+    finally:
+        stop_github_sync_loop()
+
+
 docs = settings.ENABLE_API_DOCS and not settings.is_production
 app = FastAPI(
     title=settings.PROJECT_NAME,
@@ -36,6 +47,7 @@ app = FastAPI(
     docs_url="/docs" if docs else None,
     redoc_url=None,
     openapi_url=f"{settings.API_V1_PREFIX}/openapi.json" if docs else None,
+    lifespan=lifespan,
 )
 
 app.add_middleware(
@@ -105,3 +117,4 @@ app.include_router(scenarios.router, prefix=P, tags=["Scenarios"])
 app.include_router(requirements.router, prefix=P, tags=["Requirements"])
 app.include_router(test_runner.router, prefix=P, tags=["Test runner"])
 app.include_router(platform.router, prefix=P, tags=["Platform"])
+app.add_api_route(f"{P}/webhooks/github", projects.github_webhook, methods=["POST"], tags=["Webhooks"])

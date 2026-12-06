@@ -172,9 +172,9 @@ def _betweenness_centrality(nodes: list[dict], edges: list[dict]) -> dict[str, f
         for node in reversed(order):
             for nb in adj.get(node, set()):
                 if nb in visited and visited.get(nb, 0) == visited.get(node, 0) + 1:
-                    delta[node] += (paths.get(node, 1) / max(paths.get(nb, 1), 1)) * (1 + delta.get(nb, 0))
+                    delta[node] = delta.get(node, 0.0) + (paths.get(node, 1) / max(paths.get(nb, 1), 1)) * (1 + delta.get(nb, 0.0))
             if node != src:
-                centrality[node] = centrality.get(node, 0) + delta[node]
+                centrality[node] = centrality.get(node, 0.0) + delta.get(node, 0.0)
 
     max_c = max(centrality.values()) if centrality else 1.0
     return {k: v / max(max_c, 1.0) for k, v in centrality.items()}

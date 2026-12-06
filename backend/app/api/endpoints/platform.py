@@ -1,23 +1,28 @@
 """
-Settings (AI provider preferences, account), dashboard, reports, demo seeding.
+Settings (AI provider preferences, account), dashboard, and reports.
 """
 import html
 import shutil
 from datetime import datetime, timezone
 from pathlib import Path
 
-from fastapi import APIRouter, Depends, HTTPException
+from typing import Optional
+
+from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import HTMLResponse
 from sqlalchemy.orm import Session
 
-from app.api.deps import get_current_active_user, get_owned_project
+from app.api.deps import get_current_active_user, get_owned_project, require_superuser
 from app.api.endpoints.analysis import latest_completed
 from app.core.audit import audit
 from app.core.config import settings
 from app.core.database import get_db
 from app.core.rate_limit import ai_limiter
-from app.models import AnalysisJob, AuditEvent, Project, Requirement, Scenario, TestRun, User
-from app.schemas import AISettingsUpdate, UserResponse, UserUpdate
+from app.models import (
+    AnalysisJob, AuditEvent, GeneratedTestCase, ImprovementSuggestion, Project,
+    Requirement, Scenario, TestCase, TestPlan, TestRun, User,
+)
+from app.schemas import AISettingsUpdate, SandboxRepairRequest, UserResponse, UserUpdate
 from app.services import sandbox
 from app.services.ai.providers import (
     AIError,
@@ -29,7 +34,6 @@ from app.services.ai.providers import (
 )
 
 router = APIRouter()
-SAMPLE_REPO = Path(__file__).resolve().parents[3] / "sample_repos" / "demo-shop"
 
 
 # ---------------------------------------------------------------- settings
@@ -39,14 +43,14 @@ def get_ai_settings(user: User = Depends(get_current_active_user)):
     """Provider list with configured=true/false. Never returns keys."""
     try:
         active = get_provider(user.ai_provider, user.ai_model)
-        active_label, active_demo = active.source_label, active.is_demo
+        active_label = active.source_label
     except AIError:
-        active_label, active_demo = None, False
+        active_label = None
     return {
         "preference": {"provider": user.ai_provider or "auto", "model": user.ai_model, "send_source": user.ai_send_source},
         "providers": [p.__dict__ for p in available_providers()],
         "provider_models": PROVIDER_MODELS,
-        "active": active_label, "active_is_demo": active_demo,
+        "active": active_label,
         "limits": {"timeout_seconds": settings.AI_TIMEOUT_SECONDS, "max_retries": settings.AI_MAX_RETRIES,
                    "max_input_chars": settings.AI_MAX_INPUT_CHARS, "max_output_tokens": settings.AI_MAX_OUTPUT_TOKENS},
         "data_sent": "Change descriptions, requirement text, finding titles/paths/lines and dependency-graph facts. "
@@ -75,13 +79,13 @@ def test_ai(user: User = Depends(get_current_active_user)):
         p = get_provider(user.ai_provider, user.ai_model)
     except AIError as e:
         return {"ok": False, "provider": None, "error": str(e), "kind": e.kind}
-    if p.is_demo:
-        return {"ok": True, "provider": "demo", "is_demo": True,
-                "message": "Demo mode is active. No external AI call was made."}
+    if getattr(p, "id", None) == "local":
+        return {"ok": True, "provider": p.source_label,
+                "message": "Local AI Engine is active offline (no external AI call was made)."}
     try:
         raw = p.complete_json('Return {"summary": "ok", "top_priorities": []} exactly.')
         parse_json_output(raw, FindingExplanation)
-        return {"ok": True, "provider": p.source_label, "is_demo": False, "message": "Live call succeeded and output passed schema validation."}
+        return {"ok": True, "provider": p.source_label, "message": "Live call succeeded and output passed schema validation."}
     except AIError as e:
         return {"ok": False, "provider": p.source_label, "error": str(e), "kind": e.kind}
 
@@ -108,39 +112,227 @@ def delete_account(user: User = Depends(get_current_active_user), db: Session = 
 def system_status(user: User = Depends(get_current_active_user)):
     try:
         p = get_provider(user.ai_provider, user.ai_model)
-        ai = {"label": p.source_label, "is_demo": p.is_demo}
+        ai = {"label": p.source_label}
     except AIError:
-        ai = {"label": None, "is_demo": False}
+        ai = {"label": None}
     return {"ai": ai, "sandbox": sandbox.sandbox_status(), "git_integration": settings.GIT_INTEGRATION_ENABLED,
             "environment": settings.ENVIRONMENT}
 
 
+@router.get("/system/sandbox/diagnostics")
+def sandbox_diagnostics(
+    project_id: Optional[int] = Query(default=None, ge=1),
+    user: User = Depends(get_current_active_user),
+    db: Session = Depends(get_db),
+):
+    repo_path: Optional[Path] = None
+    if project_id is not None:
+        project = get_owned_project(project_id, user, db)
+        if project.repository_path:
+            repo_path = Path(project.repository_path)
+    return sandbox.run_diagnostics(repo_path)
+
+
+@router.post("/system/sandbox/repair", status_code=202)
+def start_sandbox_repair(
+    body: SandboxRepairRequest = SandboxRepairRequest(),
+    user: User = Depends(require_superuser),
+    db: Session = Depends(get_db),
+):
+    repo_path: Optional[Path] = None
+    if body.project_id is not None:
+        project = get_owned_project(body.project_id, user, db)
+        if project.repository_path:
+            repo_path = Path(project.repository_path)
+    try:
+        job = sandbox.start_repair_job(
+            user_id=user.id,
+            username=user.username,
+            include_node=body.include_node,
+            project_repo_path=repo_path,
+        )
+    except sandbox.RepairConflictError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    audit(db, user.id, "sandbox.repair.requested", body.project_id, {"job_id": job["job_id"], "include_node": body.include_node})
+    return job
+
+
+@router.get("/system/sandbox/repair")
+def latest_sandbox_repair(user: User = Depends(require_superuser)):
+    job = sandbox.get_latest_repair_job()
+    return {"job": job}
+
+
+@router.get("/system/sandbox/repair/{job_id}")
+def get_sandbox_repair_status(job_id: str, user: User = Depends(require_superuser)):
+    job = sandbox.get_repair_job(job_id)
+    if job is None:
+        raise HTTPException(status_code=404, detail="Sandbox repair job not found")
+    return job
+
+
 # ---------------------------------------------------------------- dashboard
 
+def _compute_health_score(metrics: dict | None) -> float | None:
+    if not metrics:
+        return None
+    sev = metrics.get("findings_by_severity") or {}
+    files = max(1, int(metrics.get("files_analyzed") or 1))
+    weighted = (
+        sev.get("critical", 0) * 12.0
+        + sev.get("high", 0) * 6.0
+        + sev.get("medium", 0) * 2.5
+        + sev.get("low", 0) * 0.8
+        + sev.get("info", 0) * 0.2
+    )
+    return round(max(0.0, min(100.0, 100.0 - (weighted / files) * 10.0)), 1)
+
+
 def _dashboard_data(db: Session, project: Project) -> dict:
+    from sqlalchemy import func as sa_func
+    from sqlalchemy.orm import load_only
+    from app.api.endpoints.analysis import queue_initial_analysis
+    from app.services.indexer import initialize_project_source
+
+    # Ensure repositories are indexed with line stats & extensions
+    if project.has_repository and (not project.source_metadata or "total_lines" not in project.source_metadata):
+        initialize_project_source(project, Path(project.repository_path))
+        if latest_completed(db, project) is not None and project.lifecycle_status == "ready_for_analysis":
+            project.lifecycle_status = "analyzed"
+        db.commit()
+
     job = latest_completed(db, project)
+    latest_any = (
+        db.query(AnalysisJob.id, AnalysisJob.status, AnalysisJob.error_message, AnalysisJob.completed_at)
+        .filter(AnalysisJob.project_id == project.id)
+        .order_by(AnalysisJob.id.desc())
+        .first()
+    )
+    if project.has_repository and latest_any is None and (project.source_metadata or {}).get("supported_files", 0) > 0:
+        queued = queue_initial_analysis(db, project, project.owner_id)
+        if queued is not None:
+            latest_any = (
+                db.query(AnalysisJob.id, AnalysisJob.status, AnalysisJob.error_message, AnalysisJob.completed_at)
+                .filter(AnalysisJob.id == queued.id)
+                .first()
+            )
     runs = db.query(TestRun).filter(TestRun.project_id == project.id).order_by(TestRun.id.desc()).limit(20).all()
-    history = (db.query(AnalysisJob).filter(AnalysisJob.project_id == project.id, AnalysisJob.metrics.isnot(None))
-               .order_by(AnalysisJob.id).limit(30).all())
-    reqs = db.query(Requirement).filter(Requirement.project_id == project.id).all()
-    n_tests = sum(len(r.test_cases) for r in reqs)
-    n_approved = sum(1 for r in reqs for t in r.test_cases if t.status.value == "approved")
-    scenarios = db.query(Scenario).filter(Scenario.project_id == project.id).count()
+    history = (
+        db.query(AnalysisJob)
+        .options(load_only(AnalysisJob.id, AnalysisJob.completed_at, AnalysisJob.metrics))
+        .filter(AnalysisJob.project_id == project.id, AnalysisJob.metrics.isnot(None))
+        .order_by(AnalysisJob.id)
+        .limit(30)
+        .all()
+    )
+    from sqlalchemy import select
+    agg_row = db.execute(
+        select(
+            select(sa_func.count(Requirement.id)).where(Requirement.project_id == project.id).scalar_subquery(),
+            select(sa_func.count(TestCase.id)).select_from(TestCase).join(Requirement, TestCase.requirement_id == Requirement.id).where(Requirement.project_id == project.id).scalar_subquery(),
+            select(sa_func.count(TestCase.id)).select_from(TestCase).join(Requirement, TestCase.requirement_id == Requirement.id).where(Requirement.project_id == project.id, TestCase.status == "APPROVED").scalar_subquery(),
+            select(sa_func.count(Scenario.id)).where(Scenario.project_id == project.id).scalar_subquery(),
+            select(ImprovementSuggestion.health_score).where(ImprovementSuggestion.project_id == project.id, ImprovementSuggestion.health_score.isnot(None)).order_by(ImprovementSuggestion.id.desc()).limit(1).scalar_subquery(),
+            select(sa_func.count(TestPlan.id)).where(TestPlan.project_id == project.id).scalar_subquery(),
+            select(sa_func.count(GeneratedTestCase.id)).where(GeneratedTestCase.project_id == project.id).scalar_subquery(),
+            select(sa_func.count(GeneratedTestCase.id)).where(GeneratedTestCase.project_id == project.id, GeneratedTestCase.review_status == "approved").scalar_subquery(),
+            select(TestPlan.status).where(TestPlan.project_id == project.id).order_by(TestPlan.id.desc()).limit(1).scalar_subquery(),
+        )
+    ).one()
+    req_count = agg_row[0] or 0
+    n_tests = agg_row[1] or 0
+    n_approved = agg_row[2] or 0
+    scenarios = agg_row[3] or 0
+    latest_health = agg_row[4]
+    tp_count = agg_row[5] or 0
+    tp_cases_total = agg_row[6] or 0
+    tp_cases_approved = agg_row[7] or 0
+    latest_tp_status = agg_row[8]
+
+    imp_rows = (
+        db.query(ImprovementSuggestion.status, sa_func.count(ImprovementSuggestion.id))
+        .filter(ImprovementSuggestion.project_id == project.id)
+        .group_by(ImprovementSuggestion.status)
+        .all()
+    )
+    imp_by_status = {st: cnt for st, cnt in imp_rows}
+    imp_total = sum(imp_by_status.values())
+
     return {
-        "project": {"id": project.id, "name": project.name, "is_demo": project.is_demo,
-                    "repository_type": project.repository_type, "repository_url": project.repository_url,
-                    "branch": project.repository_branch, "commit": project.repository_commit},
+        "project": {
+            "id": project.id,
+            "name": project.name,
+            "description": project.description,
+            "has_repository": project.has_repository,
+            "source_status": project.source_status,
+            "lifecycle_status": project.lifecycle_status,
+            "lifecycle_error": project.lifecycle_error,
+            "repository_type": project.repository_type,
+            "repository_url": project.repository_url,
+            "repo_owner": project.repo_owner,
+            "repo_name": project.repo_name,
+            "branch": project.repository_branch,
+            "commit": project.repository_commit,
+            "last_synced_commit": project.last_synced_commit,
+            "last_synced_at": project.last_synced_at,
+            "sync_status": project.sync_status,
+            "sync_error": project.sync_error,
+            "remote_commit": project.remote_commit,
+            "reanalysis_required": project.reanalysis_required,
+            "last_indexed_at": project.last_indexed_at,
+            "updated_at": project.updated_at,
+        },
+        "source_metadata": project.source_metadata,
         "latest_analysis": None if not job else {
-            "id": job.id, "completed_at": job.completed_at, "metrics": job.metrics, "summary": job.summary,
-            "ai_summary": job.ai_summary, "ai_source": job.ai_source,
+            "id": job.id,
+            "status": job.status.value,
+            "completed_at": job.completed_at,
+            "source_commit": job.source_commit,
+            "metrics": job.metrics,
+            "summary": job.summary,
+            "ai_summary": job.ai_summary,
+            "ai_source": job.ai_source,
             "top_findings": (job.findings or [])[:8],  # already sorted worst-first
             "coverage": {k: v for k, v in (job.coverage or {}).items() if k != "files"},
         },
-        "analysis_history": [{"id": h.id, "at": h.completed_at, **(h.metrics or {}).get("findings_by_severity", {})} for h in history],
+        "latest_analysis_attempt": None if not latest_any else {
+            "id": latest_any.id,
+            "status": getattr(latest_any.status, "value", latest_any.status),
+            "error_message": latest_any.error_message,
+            "completed_at": latest_any.completed_at,
+        },
+        "analysis_history": [
+            {
+                "id": h.id,
+                "at": h.completed_at,
+                "files_analyzed": (h.metrics or {}).get("files_analyzed", 0),
+                "total_lines": (h.metrics or {}).get("total_lines", 0),
+                "graph_nodes": (h.metrics or {}).get("graph_nodes", 0),
+                "graph_edges": (h.metrics or {}).get("graph_edges", 0),
+                "external_packages": (h.metrics or {}).get("external_packages", 0),
+                "findings_by_category": (h.metrics or {}).get("findings_by_category", {}),
+                "total_findings": sum((h.metrics or {}).get("findings_by_severity", {}).values()),
+                "health_score": _compute_health_score(h.metrics),
+                **(h.metrics or {}).get("findings_by_severity", {}),
+            }
+            for h in history
+        ],
+        "health_score": latest_health if latest_health is not None else (_compute_health_score(job.metrics) if job else None),
+        "improvements": {
+            "total": imp_total,
+            "by_status": imp_by_status,
+            "latest_health_score": latest_health,
+        },
+        "test_plans": {
+            "count": tp_count,
+            "cases_count": tp_cases_total,
+            "approved_cases_count": tp_cases_approved,
+            "latest_status": latest_tp_status,
+        },
         "test_runs": [{"id": r.id, "status": r.status.value, "framework": r.framework, "passed": r.tests_passed,
                        "failed": r.tests_failed, "total": r.tests_total, "duration": r.duration_seconds,
-                       "at": r.completed_at or r.created_at} for r in runs],
-        "requirements": {"count": len(reqs), "test_cases": n_tests, "approved_tests": n_approved},
+                       "source_commit": r.source_commit, "at": r.completed_at or r.created_at} for r in runs],
+        "requirements": {"count": req_count, "test_cases": n_tests, "approved_tests": n_approved},
         "scenario_count": scenarios,
     }
 
@@ -177,19 +369,18 @@ def report(project_id: int, user: User = Depends(get_current_active_user), db: S
     runs = "".join(f"<tr><td>#{r['id']}</td><td>{e(r['status'])}</td><td>{e(r['framework'])}</td><td>{r['passed'] if r['passed'] is not None else '—'}/{r['total'] if r['total'] is not None else '—'}</td><td>{r['duration'] if r['duration'] is not None else '—'}</td></tr>" for r in d["test_runs"])
     sc = db.query(Scenario).filter(Scenario.project_id == project.id).order_by(Scenario.id.desc()).limit(15).all()
     scen = "".join(f"<tr><td>{e(s.title)}</td><td>{e(s.change_description[:120])}</td><td>{s.complexity:.1f}</td><td>{s.risk:.1f}</td><td>{s.confidence:.0%}</td><td>{e(s.source)}</td></tr>" for s in sc)
-    demo = "<p class='demo'>DEMO PROJECT — contains seeded sample content.</p>" if project.is_demo else ""
     m = (la or {}).get("metrics") or {}
     body = f"""<!doctype html><html><head><meta charset="utf-8"><title>PROJECT ORACLE report — {e(project.name)}</title>
 <style>body{{font-family:system-ui,sans-serif;max-width:1100px;margin:2rem auto;color:#111;padding:0 1rem}}h1{{color:#4c1d95}}
 table{{border-collapse:collapse;width:100%;margin:1rem 0;font-size:13px}}td,th{{border:1px solid #ddd;padding:6px;text-align:left;vertical-align:top}}
 th{{background:#f3f4f6}}.sev{{font-weight:600;text-transform:uppercase}}.critical{{color:#b91c1c}}.high{{color:#c2410c}}.medium{{color:#a16207}}
-.demo{{background:#fef3c7;padding:.5rem 1rem;border-radius:6px}}.note{{color:#555;font-size:13px}}code{{font-size:12px}}</style></head><body>
-<h1>PROJECT ORACLE — {e(project.name)}</h1>{demo}
+.note{{color:#555;font-size:13px}}code{{font-size:12px}}</style></head><body>
+<h1>PROJECT ORACLE — {e(project.name)}</h1>
 <p class="note">Generated {datetime.now(timezone.utc).isoformat(timespec='seconds')} UTC. Findings come from deterministic static analysis
 (Python: AST; JS/TS/Java: heuristic). Scenario scores are estimates/hypotheses, not guarantees. Test results are measured outcomes of sandbox runs.</p>
 <h2>Summary</h2><p>{e((la or {}).get('summary') or 'No analysis has been run.')}</p>
 <p>Files analyzed: {m.get('files_analyzed', '—')} · Lines: {m.get('total_lines', '—')} · Graph: {m.get('graph_nodes', '—')} nodes / {m.get('graph_edges', '—')} edges</p>
-<h3>AI / demo summary <small>({e((la or {}).get('ai_source') or 'none')})</small></h3><pre style="white-space:pre-wrap">{e((la or {}).get('ai_summary') or '—')}</pre>
+<h3>AI summary <small>({e((la or {}).get('ai_source') or 'none')})</small></h3><pre style="white-space:pre-wrap">{e((la or {}).get('ai_summary') or '—')}</pre>
 <h2>Findings</h2><table><tr><th>Severity</th><th>Title</th><th>Location</th><th>Category</th><th>Detection · confidence</th><th>Recommendation</th></tr>{rows or '<tr><td colspan=6>None</td></tr>'}</table>
 <h2>Test runs</h2><table><tr><th>Run</th><th>Status</th><th>Framework</th><th>Passed/Total</th><th>Duration (s)</th></tr>{runs or '<tr><td colspan=5>None</td></tr>'}</table>
 <h2>Scenarios (hypotheses)</h2><table><tr><th>Title</th><th>Change</th><th>Complexity /10</th><th>Risk /10</th><th>Confidence</th><th>Source</th></tr>{scen or '<tr><td colspan=6>None</td></tr>'}</table>
@@ -197,33 +388,3 @@ th{{background:#f3f4f6}}.sev{{font-weight:600;text-transform:uppercase}}.critica
 </body></html>"""
     return HTMLResponse(body, headers={"Content-Disposition": f'attachment; filename="oracle-report-{project.id}.html"',
                                        "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'"})
-
-
-# -------------------------------------------------------------------- demo
-
-@router.post("/demo/project", status_code=201)
-def create_demo_project(user: User = Depends(get_current_active_user), db: Session = Depends(get_db)):
-    """Create an isolated, clearly-labelled demo project in the caller's own account."""
-    if not settings.DEMO_MODE_ENABLED:
-        raise HTTPException(status_code=403, detail="Demo mode is disabled")
-    if not SAMPLE_REPO.is_dir():
-        raise HTTPException(status_code=500, detail="Sample repository missing from deployment")
-    project = Project(name="Demo Shop (sample)", description="DEMO CONTENT: seeded sample repository with intentional issues.",
-                      owner_id=user.id, is_demo=True, repository_type="demo")
-    db.add(project)
-    db.commit()
-    dest = Path(settings.UPLOAD_STORAGE_PATH).resolve() / str(user.id) / str(project.id) / "repo"
-    shutil.copytree(SAMPLE_REPO, dest, dirs_exist_ok=True, ignore=shutil.ignore_patterns("__pycache__", ".pytest_cache"))
-    project.repository_path = str(dest)
-    db.add_all([
-        Requirement(project_id=project.id, key="REQ-1", title="Coupon WELCOME10 gives 10% off", priority="high",
-                    description="Customers entering WELCOME10 at checkout get 10% off the pre-tax subtotal.",
-                    acceptance_criteria="Discount applied before tax\nUnknown coupons give no discount\nTotal is rounded to whole cents"),
-        Requirement(project_id=project.id, key="REQ-2", title="Product search must be injection-safe", priority="critical",
-                    description="Searching products by name must not allow SQL injection.",
-                    acceptance_criteria="Names with quotes are treated literally\nNo SQL errors leak to users"),
-    ])
-    db.commit()
-    db.refresh(project)
-    audit(db, user.id, "demo.create", project.id)
-    return {"id": project.id, "name": project.name, "is_demo": True}

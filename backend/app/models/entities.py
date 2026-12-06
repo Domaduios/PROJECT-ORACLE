@@ -5,6 +5,7 @@ Ownership: every resource hangs off a Project, and every Project has an
 owner_id. All queries go through app.api.deps.get_owned_project.
 """
 import enum
+from pathlib import Path
 
 from sqlalchemy import (
     JSON, Boolean, Column, DateTime, Enum as SQLEnum, Float, ForeignKey, Integer, String, Text, func,
@@ -79,6 +80,18 @@ class Project(Base):
     repository_branch = Column(String(100), nullable=True)
     repository_commit = Column(String(100), nullable=True)
     repository_path = Column(String(500), nullable=True)
+    lifecycle_status = Column(String(40), default="created", nullable=False)
+    lifecycle_error = Column(Text, nullable=True)
+    source_metadata = Column(JSON, nullable=True)
+    last_indexed_at = Column(DateTime(timezone=True), nullable=True)
+    repo_owner = Column(String(120), nullable=True)
+    repo_name = Column(String(150), nullable=True)
+    last_synced_commit = Column(String(100), nullable=True)
+    last_synced_at = Column(DateTime(timezone=True), nullable=True)
+    sync_status = Column(String(40), default="idle", nullable=False)
+    sync_error = Column(Text, nullable=True)
+    remote_commit = Column(String(100), nullable=True)
+    reanalysis_required = Column(Boolean, default=False, nullable=False)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), onupdate=func.now())
 
@@ -87,6 +100,22 @@ class Project(Base):
     scenarios = relationship("Scenario", back_populates="project", cascade="all, delete-orphan")
     requirements = relationship("Requirement", back_populates="project", cascade="all, delete-orphan")
     test_runs = relationship("TestRun", back_populates="project", cascade="all, delete-orphan")
+    improvement_suggestions = relationship("ImprovementSuggestion", back_populates="project", cascade="all, delete-orphan")
+    test_plans = relationship("TestPlan", back_populates="project", cascade="all, delete-orphan")
+
+    @property
+    def has_repository(self) -> bool:
+        return bool(self.repository_path and Path(self.repository_path).is_dir())
+
+    @property
+    def source_status(self) -> str:
+        if self.has_repository:
+            if self.repository_type == "git":
+                return "github_connected" if "github.com" in (self.repository_url or "").lower() else "git_connected"
+            return "zip_uploaded"
+        if self.repository_type in ("git", "upload"):
+            return "source_missing"
+        return "empty"
 
 
 class AnalysisJob(Base):
@@ -100,7 +129,8 @@ class AnalysisJob(Base):
     coverage = Column(JSON, nullable=True)  # per-language analyzer coverage + limitations
     summary = Column(Text, nullable=True)
     ai_summary = Column(Text, nullable=True)
-    ai_source = Column(String(50), nullable=True)  # "openai:gpt-4o-mini" | "demo" | None
+    ai_source = Column(String(50), nullable=True)  # "openai:gpt-4o-mini" | None
+    source_commit = Column(String(100), nullable=True)
     error_message = Column(Text, nullable=True)
     started_at = Column(DateTime(timezone=True), nullable=True)
     completed_at = Column(DateTime(timezone=True), nullable=True)
@@ -189,6 +219,7 @@ class TestRun(Base):
     tests_skipped = Column(Integer, nullable=True)
     results = Column(JSON, nullable=True)  # [{nodeid, outcome}]
     blocked_reason = Column(Text, nullable=True)
+    source_commit = Column(String(100), nullable=True)
     approved_at = Column(DateTime(timezone=True), nullable=True)
     started_at = Column(DateTime(timezone=True), nullable=True)
     completed_at = Column(DateTime(timezone=True), nullable=True)
@@ -217,7 +248,76 @@ class AppliedFix(Base):
     created_at = Column(DateTime(timezone=True), server_default=func.now())
 
 
+class ImprovementSuggestion(Base):
+    __tablename__ = "improvement_suggestions"
+    id = Column(Integer, primary_key=True, index=True)
+    project_id = Column(Integer, ForeignKey("projects.id", ondelete="CASCADE"), nullable=False, index=True)
+    analysis_id = Column(Integer, ForeignKey("analysis_jobs.id", ondelete="SET NULL"), nullable=True, index=True)
+    batch_id = Column(String(64), nullable=False, index=True)
+    title = Column(String(300), nullable=False)
+    description = Column(Text, nullable=False)
+    impact = Column(Text, nullable=True)
+    category = Column(String(60), nullable=True)
+    priority = Column(String(20), default="medium", nullable=False)
+    health_score = Column(Float, nullable=True)
+    linked_file = Column(String(500), nullable=True)
+    linked_rule_id = Column(String(80), nullable=True)
+    status = Column(String(30), default="new", nullable=False)  # new | reviewed | approved | rejected | in_progress | completed
+    source = Column(String(80), default="ai", nullable=False)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), onupdate=func.now())
+
+    project = relationship("Project", back_populates="improvement_suggestions")
+
+
+class TestPlan(Base):
+    __tablename__ = "test_plans"
+    id = Column(Integer, primary_key=True, index=True)
+    project_id = Column(Integer, ForeignKey("projects.id", ondelete="CASCADE"), nullable=False, index=True)
+    analysis_id = Column(Integer, ForeignKey("analysis_jobs.id", ondelete="SET NULL"), nullable=True, index=True)
+    title = Column(String(255), nullable=False)
+    framework = Column(String(30), nullable=False)  # pytest | node-test | manual
+    summary = Column(Text, nullable=True)
+    source_snapshot = Column(JSON, nullable=True)
+    status = Column(String(30), default="ready_for_review", nullable=False)  # ready_for_review | approved | executed
+    last_run_id = Column(Integer, ForeignKey("test_runs.id", ondelete="SET NULL"), nullable=True)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), onupdate=func.now())
+
+    project = relationship("Project", back_populates="test_plans")
+    cases = relationship("GeneratedTestCase", back_populates="plan", cascade="all, delete-orphan")
+
+
+class GeneratedTestCase(Base):
+    __tablename__ = "generated_test_cases"
+    id = Column(Integer, primary_key=True, index=True)
+    plan_id = Column(Integer, ForeignKey("test_plans.id", ondelete="CASCADE"), nullable=False, index=True)
+    project_id = Column(Integer, ForeignKey("projects.id", ondelete="CASCADE"), nullable=False, index=True)
+    name = Column(String(255), nullable=False)
+    description = Column(Text, nullable=False)
+    target_file = Column(String(500), nullable=False)
+    target_symbol = Column(String(200), nullable=True)
+    category = Column(String(40), nullable=False)
+    priority = Column(String(20), default="medium", nullable=False)
+    expected_behavior = Column(Text, nullable=False)
+    reason = Column(Text, nullable=False)
+    origin = Column(String(30), default="ai_generated", nullable=False)  # existing | ai_generated
+    executable = Column(Boolean, default=True, nullable=False)
+    non_executable_reason = Column(Text, nullable=True)
+    assumptions = Column(JSON, nullable=True)
+    code = Column(Text, nullable=True)
+    nodeid = Column(String(400), nullable=True)
+    review_status = Column(String(30), default="needs_review", nullable=False)  # needs_review | approved | rejected | not_executable
+    execution_status = Column(String(30), default="not_run", nullable=False)  # not_run | passed | failed | skipped | error | not_executable
+    last_run_id = Column(Integer, nullable=True)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), onupdate=func.now())
+
+    plan = relationship("TestPlan", back_populates="cases")
+
+
 __all__ = [
     "AuditEvent", "User", "Project", "ProjectStatus", "AnalysisJob", "JobStatus", "Scenario",
     "Requirement", "TestCase", "SuggestionStatus", "TestRun", "TestStatus", "AppliedFix",
+    "ImprovementSuggestion", "TestPlan", "GeneratedTestCase",
 ]
